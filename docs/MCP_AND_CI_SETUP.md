@@ -2,10 +2,30 @@
 
 ## 1. Wire Qdrant MCP Servers & Official Skills
 
-This repository includes [`.mcp.json`](../.mcp.json) at the root so Claude Code, Cursor, and Antigravity connect automatically to:
+This repository includes MCP and rule configs across major coding agents and IDEs:
+
+- **Claude Code:** [`CLAUDE.md`](../CLAUDE.md) (`@AGENTS.md`) + [`.mcp.json`](../.mcp.json)
+- **Codex CLI:** [`AGENTS.md`](../AGENTS.md) + [`.codex/config.toml`](../.codex/config.toml)
+- **Cursor:** [`AGENTS.md`](../AGENTS.md) + [`.cursor/mcp.json`](../.cursor/mcp.json) + [`.vscode/settings.json`](../.vscode/settings.json)
+- **Antigravity:** [`AGENTS.md`](../AGENTS.md) + [`.mcp.json`](../.mcp.json)
+- **VS Code / GitHub Copilot:** [`AGENTS.md`](../AGENTS.md) + [`.vscode/mcp.json`](../.vscode/mcp.json) + [`.vscode/settings.json`](../.vscode/settings.json)
+
+All of them connect automatically to:
 
 - **`qdrant-docs`** (`https://search.qdrant.tech/mcp`, zero auth: `list_docs`, `search_docs`, `get_page`, `search_snippets`)
 - **`qdrant-cloud`** (`https://api.cloud.qdrant.io/mcp`, OAuth cluster, serverless, and backup management)
+
+### Manual CLI Registration (for External Repos)
+
+```bash
+# Claude Code
+claude mcp add qdrant-docs --transport http https://search.qdrant.tech/mcp
+claude mcp add qdrant-cloud --transport http https://api.cloud.qdrant.io/mcp
+
+# Codex CLI
+codex mcp add qdrant-docs --url https://search.qdrant.tech/mcp
+codex mcp add qdrant-cloud --url https://api.cloud.qdrant.io/mcp
+```
 
 ### Install Qdrant Advisor Skill
 

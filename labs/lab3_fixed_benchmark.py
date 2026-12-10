@@ -1,4 +1,5 @@
 """Lab 3 (Reference Fix): GREEN readiness, cold/warm p50/p99, split discipline, JSONL output."""
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -11,7 +12,7 @@ if str(ROOT) not in sys.path:
 import numpy as np
 from qdrant_client import QdrantClient, models
 from qdrant_workshop import ndcg, preflight_hybrid_search
-from qdrant_workshop.fixtures import build_artifacts, seed_collections
+from qdrant_workshop.fixtures import build_artifacts, connect_client, resolve_qdrant_url, seed_collections
 
 
 def wait_until_green(client: QdrantClient, collection: str) -> None:
@@ -54,15 +55,21 @@ def measure_pass(client: QdrantClient, collection: str, queries: list[dict], dep
 
 
 def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--url", default=None, help="Qdrant URL (if omitted, runs in-memory)")
+    ap.add_argument("--memory", action="store_true", help="Force Qdrant in-memory mode (default when --url is unset)")
+    args = ap.parse_args()
+
+    use_memory = args.memory or args.url is None
     artifacts = Path(__file__).parent / "artifacts"
     if not (artifacts / "dev.json").exists() or not (artifacts / "heldout.json").exists():
         build_artifacts(artifacts)
     dev_q = json.loads((artifacts / "dev.json").read_text())
     held_q = json.loads((artifacts / "heldout.json").read_text())
 
-    client = QdrantClient(":memory:")
+    client = connect_client(url=args.url, memory=use_memory)
     try:
-        seed_collections(client, remote=False)
+        seed_collections(client, remote=not use_memory)
         wait_until_green(client, "agent_demo")  # Fix B
 
         findings = preflight_hybrid_search(client, "agent_demo", "bm25", labeled_query_count=len(dev_q))
@@ -85,6 +92,11 @@ def main():
             f"warm_p50={warm['p50_ms']:.2f}ms warm_p99={warm['p99_ms']:.2f}ms heldout_ndcg={warm['mean_ndcg']:.4f}"
         )
         print(f"Saved raw per-query rows to {out_file}")
+    except Exception as exc:
+        target = ":memory:" if use_memory else resolve_qdrant_url(args.url)
+        print(f"Error running Lab 3 against Qdrant at {target}: {exc}")
+        print("Ensure Qdrant is running, or omit --url to run in-memory.")
+        raise SystemExit(1) from exc
     finally:
         client.close()
 

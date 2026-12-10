@@ -2,6 +2,9 @@
 
 Run all commands from the repository root after `pip install -e ".[dev]"`.
 
+- **No Docker / offline?** Add `--memory` to Lab 0, Lab 1, Lab 2 (`qdrant-preflight` and `lab2_qpp_agent_loop.py`), and Lab 3.
+- **30-min fast track:** Run Lab 0 (`--memory`) + Lab 1 (`--memory`) + Lab 2 (`--memory` + `exit 2`), then inspect `labs/lab3_broken_benchmark.py` vs `labs/lab3_fixed_benchmark.py`.
+
 ## Lab 0 — Seed Collections & Artifacts
 
 ```bash
@@ -23,9 +26,9 @@ python labs/lab1_query_api.py --memory --boost-recency
 ## Lab 2 — Preflight Gate (`exit 2`) & QPP Loop
 
 ```bash
-# Healthy check (exit 0)
+# Healthy check (exit 0; omit --memory if using Docker or Qdrant Cloud)
 qdrant-preflight check \
-  --url "${QDRANT_URL:-http://localhost:6333}" \
+  --memory \
   --collection agent_demo \
   --sparse-name bm25 \
   --request labs/artifacts/my-request.json \
@@ -33,9 +36,9 @@ qdrant-preflight check \
   --labeled-query-count 50 \
   --output results/check_ok.json
 
-# Misconfigured check (exit 2)
+# Misconfigured check (exit 2; omit --memory if using Docker or Qdrant Cloud)
 qdrant-preflight check \
-  --url "${QDRANT_URL:-http://localhost:6333}" \
+  --memory \
   --collection agent_demo_broken \
   --sparse-name bm25 \
   --request labs/artifacts/bad-nested-fusion.json \

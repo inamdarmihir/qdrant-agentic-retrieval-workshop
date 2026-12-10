@@ -191,5 +191,64 @@ def test_cli_end_to_end_check_and_sweep(tmp_path, monkeypatch):
         assert sweep_data["sweep"]["query_count"] == 3
         assert len(sweep_data["sweep"]["runs"]) >= 3
         assert "mean_oracle_ceiling" in sweep_data["sweep"]["runs"][0]
+
+        # Omitting --url falls back to QDRANT_URL / http://localhost:6333
+        captured_urls = []
+
+        def fake_client(*a, **kw):
+            captured_urls.append(kw.get("url"))
+            return mem_client
+
+        monkeypatch.setattr(cli_mod, "QdrantClient", fake_client)
+        monkeypatch.setenv("QDRANT_URL", "https://cluster.example.io:6333")
+        default_url_out = tmp_path / "default_url.json"
+        cli_main(["check", "--collection", "agent_demo", "--output", str(default_url_out)])
+        assert captured_urls == ["https://cluster.example.io:6333"]
+
+        # Missing --request file exits cleanly with code 1
+        with pytest.raises(SystemExit) as missing_exc:
+            cli_main(["check", "--collection", "agent_demo", "--request", str(tmp_path / "missing.json"), "--output", str(default_url_out)])
+        assert missing_exc.value.code == 1
     finally:
         orig_close()
+
+
+def test_cli_memory_offline_demo_mode(tmp_path):
+    artifacts = Path(__file__).resolve().parent.parent / "labs" / "artifacts"
+    ok_out = tmp_path / "mem_ok.json"
+    cli_main([
+        "check",
+        "--memory",
+        "--collection", "agent_demo",
+        "--request", str(artifacts / "my-request.json"),
+        "--bm25-avg-len", "18.0",
+        "--measured-avg-len", "18.0",
+        "--labeled-query-count", "50",
+        "--strict",
+        "--output", str(ok_out),
+    ])
+    assert json.loads(ok_out.read_text())["preflight"]
+
+    fail_out = tmp_path / "mem_fail.json"
+    with pytest.raises(SystemExit) as exc:
+        cli_main([
+            "check",
+            "--memory",
+            "--collection", "agent_demo_broken",
+            "--request", str(artifacts / "bad-nested-fusion.json"),
+            "--strict",
+            "--output", str(fail_out),
+        ])
+    assert exc.value.code == 2
+
+    sweep_out = tmp_path / "mem_sweep.json"
+    cli_main([
+        "sweep",
+        "--memory",
+        "--collection", "agent_demo",
+        "--queries", str(artifacts / "dev.json"),
+        "--depths", "5", "10",
+        "--limit", "5",
+        "--output", str(sweep_out),
+    ])
+    assert json.loads(sweep_out.read_text())["sweep"]["query_count"] == 3

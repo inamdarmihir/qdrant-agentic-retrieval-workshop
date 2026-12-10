@@ -16,15 +16,17 @@
 </p>
 
 <p align="center">
+  <a href="#why-this-repo">Why This Repo</a>
+  ·
   <a href="#setup">Setup</a>
+  ·
+  <a href="#using-this-repo-in-your-coding-ide">IDE & Agent Guide</a>
   ·
   <a href="#hands-on-labs">Labs</a>
   ·
-  <a href="#running-qdrant-preflight-on-your-own-collection">Preflight CLI</a>
+  <a href="#running-qdrant-preflight-on-your-own-collection">Preflight CLI & Python SDK</a>
   ·
   <a href="#documentation">Documentation</a>
-  ·
-  <a href="AGENTS.md">AGENTS.md</a>
 </p>
 
 ---
@@ -33,7 +35,29 @@
 
 Read-only preflight checks, deterministic Query Performance Prediction (QPP) gates, and runnable labs for building and auditing hybrid retrieval systems on **Qdrant**.
 
-Built for 30–45 minute hands-on sessions (first delivered at **Agentic CloudVerse, Kolkata**) and structured as a reusable engineering reference. Every lab runs locally with `qdrant-client` and `numpy`—no GPU, no LLM API keys, and no large model downloads are required.
+Built for 30–45 minute hands-on sessions (created for **Agentic CloudVerse, Kolkata**) and structured as a reusable engineering reference. Every lab runs locally with `qdrant-client` and `numpy`—no GPU, no LLM API keys, and no large model downloads are required.
+
+---
+
+## Why This Repo
+
+Retrieval bugs rarely throw HTTP 500s—they quietly return 10 plausible wrong chunks. Coding agents frequently miss `Modifier.IDF` on sparse vectors, nest `FusionQuery` inside `Prefetch` (running shard-locally), omit per-tenant `IdfCorpusParams`, time collections before `CollectionStatus.GREEN`, or tune on leaked held-out splits.
+
+Going through this repository gives you four concrete, reusable building blocks:
+
+1. **Multi-stage Qdrant `v1.20+` Query API patterns** — Single round-trip hybrid retrieval combining `ACORN` filtered dense search, per-tenant `IdfCorpusParams` sparse BM25, root `FusionQuery(DBSF)`, and `FormulaQuery` score boosting ([`labs/lab1_query_api.py`](labs/lab1_query_api.py)).
+2. **Read-only `qdrant-preflight` CLI & CI gate (`exit 2`)** — Audits collection health, sparse IDF configuration, payload filter indexes, `QueryRequest` AST structure, and evaluation sample hygiene without mutating data ([`qdrant_workshop/preflight.py`](qdrant_workshop/preflight.py), [`.github/workflows/preflight-gate.yml`](.github/workflows/preflight-gate.yml)).
+3. **Deterministic QPP self-correcting loop** — Zero-LLM retrieval confidence checks (`top_score`, `score_margin`, `dense_variance`, `dense_sparse_overlap`) to retry or widen retrieval before paying for LLM synthesis or reranking ([`qdrant_workshop/qpp.py`](qdrant_workshop/qpp.py), [`labs/lab2_qpp_agent_loop.py`](labs/lab2_qpp_agent_loop.py)).
+4. **Honest benchmark & agent guardrails** — A hands-on debugging drill exposing 6 silent benchmark failure modes ([`labs/lab3_broken_benchmark.py`](labs/lab3_broken_benchmark.py) vs. [`labs/lab3_fixed_benchmark.py`](labs/lab3_fixed_benchmark.py)), paired with [`AGENTS.md`](AGENTS.md) and [`.mcp.json`](.mcp.json) (`qdrant-docs` + `qdrant-cloud` MCP servers).
+
+### Walkthrough Map (30–45 Min Self-Paced or Live)
+
+| Stage | Focus | Entry Point | What You Leave With |
+| --- | --- | --- | --- |
+| **Lab 0** | Sandbox & failure fixtures | [`labs/lab0_seed.py`](labs/lab0_seed.py) | Healthy (`agent_demo`) vs. broken (`agent_demo_broken`) collections + sample requests |
+| **Lab 1** | Grounded `query_points()` | [`labs/lab1_query_api.py`](labs/lab1_query_api.py) | Agent grounding via `AGENTS.md`/`.mcp.json` + 2- & 3-stage `Prefetch` pipeline |
+| **Lab 2** | Preflight gate & QPP loop | `qdrant-preflight` + [`labs/lab2_qpp_agent_loop.py`](labs/lab2_qpp_agent_loop.py) | `exit 2` preflight gate + deterministic retry loop on weak retrieval |
+| **Lab 3** | Benchmark audit (`# A`–`# F`) | [`labs/lab3_broken_benchmark.py`](labs/lab3_broken_benchmark.py) | `GREEN` readiness check, cold/warm `p50`/`p99`, `dev`/`heldout` split, `oracle_ceiling` |
 
 ---
 
@@ -87,9 +111,9 @@ python labs/lab0_seed.py            # uses $QDRANT_URL or http://localhost:6333
 ```
 
 > **Quick notes:**
-> - **Docker not running?** Pass `--memory` to `lab0_seed.py`, `lab1_query_api.py`, and `lab2_qpp_agent_loop.py` (they auto-seed in memory if needed).
-> - **Windows PowerShell?** Set env vars with `$env:QDRANT_URL="http://localhost:6333"`.
-> - **`qdrant-preflight` CLI:** Always targets a running Qdrant server (`Docker` or `Qdrant Cloud`), not `--memory`.
+> - **No Docker / offline?** Pass `--memory` to `lab0_seed.py`, `lab1_query_api.py`, `lab2_qpp_agent_loop.py`, and `qdrant-preflight`—everything works end-to-end without Docker or network access.
+> - **Windows PowerShell?** Activate with `.venv\Scripts\Activate.ps1` and set env vars with `$env:QDRANT_URL="http://localhost:6333"`.
+> - **CLI fallback:** If `qdrant-preflight` isn't on `PATH`, run `python -m qdrant_workshop.cli ...`.
 
 Expected output:
 
@@ -130,10 +154,9 @@ This creates:
 
 ### Lab 2 — Preflight Gate (`exit 2`) & QPP Retrieval Loop
 
-1. Run `qdrant-preflight check` against the healthy `agent_demo` collection (requires Docker or Cloud Qdrant; local `:memory:` mode is not supported by `--url`):
+1. Run `qdrant-preflight check` against the healthy `agent_demo` collection (targets `$QDRANT_URL` / `http://localhost:6333`; append `--memory` if running without Docker or Cloud Qdrant):
    ```bash
    qdrant-preflight check \
-     --url "${QDRANT_URL:-http://localhost:6333}" \
      --collection agent_demo \
      --sparse-name bm25 \
      --request labs/artifacts/my-request.json \
@@ -142,17 +165,16 @@ This creates:
      --output results/check_ok.json
    ```
    Expected exit code: `0` (all `info`, zero warnings or errors).
-2. Run against `agent_demo_broken` with `bad-nested-fusion.json` and `--strict` to verify non-zero failure (`exit 2`):
+2. Run against `agent_demo_broken` with `bad-nested-fusion.json` and `--strict` to verify non-zero failure (`exit 2`) (append `--memory` if running without a Qdrant server):
    ```bash
    qdrant-preflight check \
-     --url "${QDRANT_URL:-http://localhost:6333}" \
      --collection agent_demo_broken \
      --sparse-name bm25 \
      --request labs/artifacts/bad-nested-fusion.json \
      --strict \
      --output results/check_fail.json
-   echo "Exit code: $?"
    ```
+   Expected exit code: `2` (`echo $?` in bash / `$LASTEXITCODE` in PowerShell).
 3. Run the deterministic QPP loop (`top_score`, `dense_variance`, `dense_sparse_overlap`):
    ```bash
    python labs/lab2_qpp_agent_loop.py --memory
@@ -180,7 +202,9 @@ This creates:
 
 ## Running `qdrant-preflight` on Your Own Collection
 
-`check` and `sweep` never write to or modify your collection.
+`check` and `sweep` never write to or modify your collection. If `--url` is omitted, `qdrant-preflight` uses `$QDRANT_URL` or defaults to `http://localhost:6333`.
+
+Export any `models.QueryRequest` from your app to JSON (`Path("query_request.json").write_text(req.model_dump_json(indent=2))`), then run:
 
 ```bash
 # Audit collection schema, IDF modifier, payload filter indexes, and QueryRequest structure
@@ -204,6 +228,61 @@ qdrant-preflight sweep \
 
 If your sparse encoder already applies term weights (for example SPLADE), pass `--encoder-includes-idf`. Set `QDRANT_API_KEY` in the environment when authenticating against Qdrant Cloud or a secured server.
 
+### Using `qdrant_workshop` Directly in Python
+
+Install into your project (`pip install -e path/to/qdrant-agentic-retrieval-workshop`) and import the deterministic checks directly in your tests or retrieval loop:
+
+```python
+from qdrant_client import QdrantClient
+from qdrant_workshop import compute_qpp_signals, oracle_ceiling, preflight_hybrid_search
+
+client = QdrantClient(url="http://localhost:6333")
+findings = preflight_hybrid_search(client, "your_collection", "bm25", query_request=req)
+assert not any(f.level == "error" for f in findings)
+
+qpp = compute_qpp_signals(dense_hits, sparse_hits=sparse_hits, fused_hits=fused_hits)
+if qpp.weak_retrieval:
+    # Widen candidate depth, relax filters, or trigger a fallback query before LLM synthesis
+    ...
+```
+
+---
+
+## Using This Repo in Your Coding IDE
+
+Open this repository in **VS Code**, **Cursor**, **Claude Code**, **Antigravity**, or **Codex** to get live Qdrant grounding and test runner integration out of the box:
+
+| IDE / Tool | Auto-Loaded Files | What You Get Automatically |
+| --- | --- | --- |
+| **Claude Code** | [`CLAUDE.md`](CLAUDE.md) + [`.mcp.json`](.mcp.json) | Inlines [`AGENTS.md`](AGENTS.md) rules + connects `qdrant-docs` and `qdrant-cloud` MCP servers |
+| **Codex CLI** | [`AGENTS.md`](AGENTS.md) + [`.codex/config.toml`](.codex/config.toml) | Enforces Query API & eval rules + configures `qdrant-docs` and `qdrant-cloud` MCP servers |
+| **Cursor** | [`AGENTS.md`](AGENTS.md) + [`.cursor/mcp.json`](.cursor/mcp.json) + [`.vscode/settings.json`](.vscode/settings.json) | Grounded rules + Cursor project MCP servers + `pytest` Test Explorer |
+| **Antigravity** | [`AGENTS.md`](AGENTS.md) + [`.mcp.json`](.mcp.json) | Grounded `query_points()` API, multitenancy, and benchmark rules + live Qdrant MCP |
+| **VS Code / GitHub Copilot** | [`.vscode/settings.json`](.vscode/settings.json) + [`.vscode/mcp.json`](.vscode/mcp.json) + [`AGENTS.md`](AGENTS.md) | `.venv` Python interpreter, `pytest` Test Explorer discovery, and Qdrant MCP servers |
+
+### Quick IDE & CLI Setup (2 Minutes)
+
+1. Create and select `.venv` (`python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"`). In VS Code/Cursor, pick `.venv/bin/python` via **Python: Select Interpreter** (preconfigured in [`.vscode/settings.json`](.vscode/settings.json)).
+2. Verify your CLI & agent setup in one command:
+   - Offline tests: `pytest -q`
+   - Claude Code: run `claude` in the repo root (`/mcp` shows `qdrant-docs` and `qdrant-cloud`)
+   - Codex CLI: run `codex mcp list` and `codex` in the repo root (approve project config if prompted)
+3. *(Optional)* Install Qdrant's live Advisor skill so your agent pulls symptom-driven Qdrant guidance before writing code:
+   ```bash
+   npx skills add qdrant/skills/meta/qdrant-advisor
+   ```
+
+### Example Prompts to Leverage This Repo in Your IDE
+
+- **Refactor a retriever safely:**
+  > *"Follow `AGENTS.md` and use `qdrant-docs` MCP to rewrite my `client.search()` calls into a single `client.query_points()` call with `Prefetch` (ACORN + per-tenant `IdfCorpusParams`) and root `FusionQuery(DBSF)`."*
+- **Audit an existing collection & query:**
+  > *"Export our production `QueryRequest` to JSON and run `qdrant-preflight check --strict` against our collection. Explain every warning/error using `docs/PREFLIGHT_CHECKS.md` and propose fixes."*
+- **Add a deterministic QPP gate:**
+  > *"Wrap our retrieval step with `qdrant_workshop.compute_qpp_signals()` (like `labs/lab2_qpp_agent_loop.py`) so weak retrieval retries with wider `Prefetch.limit` before calling the LLM."*
+- **Audit a benchmark script:**
+  > *"Review our eval script against `docs/BENCHMARK_DISCIPLINE.md` and `labs/lab3_broken_benchmark.py` for `# A`–`# F` issues (`GREEN` readiness, cold/warm separation, `p50`/`p99`, `dev`/`heldout` split, raw JSONL)."*
+
 ---
 
 ## Documentation
@@ -221,8 +300,8 @@ If your sparse encoder already applies term weights (for example SPLADE), pass `
 
 | Path | Contents |
 | --- | --- |
-| `AGENTS.md` | Agent specification referencing `qdrant-advisor`, Query API, and eval rules |
-| `.mcp.json` | Bundled Qdrant Docs (`search.qdrant.tech/mcp`) & Cloud (`api.cloud.qdrant.io/mcp`) servers |
+| `AGENTS.md` / `CLAUDE.md` | Agent specifications referencing `qdrant-advisor`, Query API, and eval rules |
+| `.mcp.json` / `.cursor/` / `.codex/` / `.vscode/` | Pre-wired Qdrant Docs & Cloud MCP servers + VS Code/Cursor `pytest` settings |
 | `qdrant_workshop/preflight.py` | Collection health, IDF, filter index, and `QueryRequest` AST checks |
 | `qdrant_workshop/qpp.py` | Deterministic Query Performance Prediction (`compute_qpp_signals`) |
 | `qdrant_workshop/evals.py` | `ndcg`, `oracle_ceiling`, `paired_interval`, `run_sweep`, query validation |
