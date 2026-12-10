@@ -64,6 +64,12 @@ def _inspect_collection_health(info, add):
             f"Unnamed dense vector: dim={vectors_cfg.size}, dist={vectors_cfg.distance.value}.",
         )
 
+    quant_cfg = getattr(info.config, "quantization_config", None)
+    if quant_cfg is not None:
+        add("quantization_checked", "info", f"Collection quantization enabled: {type(quant_cfg).__name__}.")
+    else:
+        add("quantization_checked", "info", "Collection quantization: none (full precision).")
+
 
 def preflight_hybrid_search(
     client,
@@ -152,7 +158,26 @@ def preflight_hybrid_search(
             children = getattr(node, "prefetch", None) or []
             if not isinstance(children, list):
                 children = [children]
+            outer_limit = getattr(node, "limit", None)
             for index, child in enumerate(children):
+                if fused and outer_limit is not None:
+                    child_limit = getattr(child, "limit", None)
+                    if child_limit is not None and child_limit <= outer_limit:
+                        add(
+                            "undersized_prefetch_limit",
+                            "warning",
+                            f"{path}.prefetch[{index}].limit ({child_limit}) <= outer limit ({outer_limit}); fusion needs 2x-10x surplus candidates.",
+                        )
+                child_using = getattr(child, "using", None)
+                child_filter = getattr(child, "filter", None)
+                if child_using == sparse_vector_name and child_filter is not None:
+                    child_params = getattr(child, "params", None)
+                    if getattr(child_params, "idf", None) is None:
+                        add(
+                            "unscoped_tenant_idf",
+                            "warning",
+                            f"{path}.prefetch[{index}] filters sparse vector {sparse_vector_name!r} without params.idf=IdfCorpusParams(...); IDF defaults to shard-wide.",
+                        )
                 walk(child, f"{path}.prefetch[{index}]", depth + 1)
 
         walk(query_request, "request", 0)

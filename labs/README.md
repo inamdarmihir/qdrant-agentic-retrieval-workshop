@@ -9,14 +9,15 @@ python labs/lab0_seed.py           # uses $QDRANT_URL or http://localhost:6333
 python labs/lab0_seed.py --memory  # in-memory fallback (no Docker/server)
 ```
 
-## Lab 1 — Docs Grounding & `query_points()`
+## Lab 1 — Skills, MCP Grounding & `query_points()`
 
 ```bash
+npx skills add qdrant/skills/meta/qdrant-advisor
 curl -s https://qdrant.tech/llms.txt | head -n 25
 curl "https://search.qdrant.tech/md/documentation?q=prefetch+fusion+query_points"
-claude mcp add qdrant-docs --transport http https://search.qdrant.tech/mcp
 
 python labs/lab1_query_api.py --memory
+python labs/lab1_query_api.py --memory --boost-recency
 ```
 
 ## Lab 2 — Preflight Gate (`exit 2`) & QPP Loop

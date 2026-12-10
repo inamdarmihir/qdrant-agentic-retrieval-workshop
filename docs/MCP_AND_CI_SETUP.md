@@ -1,24 +1,29 @@
 # MCP & GitHub Actions CI Setup
 
-## 1. Wire Qdrant MCP Servers into Your Coding Agent
+## 1. Wire Qdrant MCP Servers & Official Skills
 
-### Live Docs MCP (Zero Sign-In)
+This repository includes [`.mcp.json`](../.mcp.json) at the root so Claude Code, Cursor, and Antigravity connect automatically to:
+
+- **`qdrant-docs`** (`https://search.qdrant.tech/mcp`, zero auth: `list_docs`, `search_docs`, `get_page`, `search_snippets`)
+- **`qdrant-cloud`** (`https://api.cloud.qdrant.io/mcp`, OAuth cluster, serverless, and backup management)
+
+### Install Qdrant Advisor Skill
+
+```bash
+npx skills add qdrant/skills/meta/qdrant-advisor
+```
+
+In Claude Code:
+
+```text
+/plugin marketplace add qdrant/skills
+/plugin install qdrant-advisor@qdrant
+```
+
+### Live Docs MCP (Manual CLI)
 
 ```bash
 claude mcp add qdrant-docs --transport http https://search.qdrant.tech/mcp
-```
-
-Or add to `.mcp.json` / Cursor / Antigravity MCP config:
-
-```json
-{
-  "mcpServers": {
-    "qdrant-docs": {
-      "type": "http",
-      "url": "https://search.qdrant.tech/mcp"
-    }
-  }
-}
 ```
 
 ### Other Qdrant MCP Entry Points

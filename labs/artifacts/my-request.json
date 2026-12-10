@@ -34,9 +34,19 @@
         ],
         "must_not": null
       },
-      "params": null,
+      "params": {
+        "hnsw_ef": null,
+        "exact": false,
+        "quantization": null,
+        "indexed_only": false,
+        "acorn": {
+          "enable": true,
+          "max_selectivity": null
+        },
+        "idf": null
+      },
       "score_threshold": null,
-      "limit": 5,
+      "limit": 10,
       "lookup_from": null
     },
     {
@@ -78,9 +88,37 @@
         ],
         "must_not": null
       },
-      "params": null,
+      "params": {
+        "hnsw_ef": null,
+        "exact": false,
+        "quantization": null,
+        "indexed_only": false,
+        "acorn": null,
+        "idf": {
+          "corpus": {
+            "should": null,
+            "min_should": null,
+            "must": [
+              {
+                "key": "tenant_id",
+                "match": {
+                  "value": "t_cloud"
+                },
+                "range": null,
+                "geo_bounding_box": null,
+                "geo_radius": null,
+                "geo_polygon": null,
+                "values_count": null,
+                "is_empty": null,
+                "is_null": null
+              }
+            ],
+            "must_not": null
+          }
+        }
+      },
       "score_threshold": null,
-      "limit": 5,
+      "limit": 10,
       "lookup_from": null
     }
   ],

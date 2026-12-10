@@ -86,7 +86,8 @@ def build_artifacts(out_dir: Path) -> None:
                 filter=models.Filter(
                     must=[models.FieldCondition(key="tenant_id", match=models.MatchValue(value="t_cloud"))]
                 ),
-                limit=5,
+                params=models.SearchParams(acorn=models.AcornSearchParams(enable=True)),
+                limit=10,
             ),
             models.Prefetch(
                 query=models.SparseVector(**sample_sparse),
@@ -94,7 +95,14 @@ def build_artifacts(out_dir: Path) -> None:
                 filter=models.Filter(
                     must=[models.FieldCondition(key="tenant_id", match=models.MatchValue(value="t_cloud"))]
                 ),
-                limit=5,
+                params=models.SearchParams(
+                    idf=models.IdfCorpusParams(
+                        corpus=models.Filter(
+                            must=[models.FieldCondition(key="tenant_id", match=models.MatchValue(value="t_cloud"))]
+                        )
+                    )
+                ),
+                limit=10,
             ),
         ],
         query=models.FusionQuery(fusion=models.Fusion.DBSF),
@@ -135,7 +143,7 @@ def seed_collections(client: QdrantClient, remote: bool) -> None:
         models.PointStruct(
             id=int(pid),
             vector={"dense": encode_dense(txt), "bm25": models.SparseVector(**encode_sparse(txt))},
-            payload={"tenant_id": tenant, "text": txt},
+            payload={"tenant_id": tenant, "age_days": int(pid), "text": txt},
         )
         for pid, tenant, txt in DOCS
     ]

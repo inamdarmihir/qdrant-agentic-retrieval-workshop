@@ -1,60 +1,63 @@
 # Qdrant Agentic Retrieval Architecture
 
-A production playbook for building self-correcting Qdrant retrieval systems and grounding coding agents.
+A production playbook grounded in Qdrant's official documentation and [`qdrant/skills`](https://github.com/qdrant/skills).
 
-## 1. Ground Coding Agents in Live Qdrant Entry Points
+## 1. Grounding Agents with Qdrant Skills & MCP
 
-Do not let coding agents rely on stale training weights (which frequently hallucinate deprecated `client.search()` calls). Ground them with:
+Documentation answers *"how?"*; **Qdrant Skills** (`skills.qdrant.tech`) answer *"when?"* and *"why?"* like a Solutions Architect:
 
-| Entry Point | URL | Purpose |
-| --- | --- | --- |
-| **Site Map** | `https://qdrant.tech/llms.txt` | Under-30KB brief + markdown index rebuilt on every release |
-| **Markdown Endpoint** | `https://search.qdrant.tech/md/documentation?q=...` | Clean markdown pages ready for agent context windows |
-| **Agent Skills** | `https://skills.qdrant.tech/` | Symptom-indexed skills (`qdrant-advisor`) for latency, memory, and relevance |
-| **MCP Servers** | `https://search.qdrant.tech/mcp` | Live Docs MCP (zero auth), Cloud MCP (OAuth), and `mcp-server-qdrant` (semantic memory) |
+```bash
+# Install the live symptom-driven Qdrant Advisor (Claude Code, Cursor, Codex, etc.)
+npx skills add qdrant/skills/meta/qdrant-advisor
+```
+
+- **Live Skill Search:** `https://skills.qdrant.tech/search?query=<symptom>` traverses hubs (`qdrant-search-quality`, `qdrant-performance-optimization`, `qdrant-multitenancy`, `qdrant-scaling`, `qdrant-monitoring`, `qdrant-edge`).
+- **Site Map:** `https://qdrant.tech/llms.txt` (<30KB brief + markdown index rebuilt per release).
+- **Bundled `.mcp.json`:** Connects `qdrant-docs` (`https://search.qdrant.tech/mcp`, zero auth: `list_docs`, `search_docs`, `get_page`, `search_snippets`) and `qdrant-cloud` (`https://api.cloud.qdrant.io/mcp`, OAuth cluster/backup management).
 
 ## 2. Multi-Stage Retrieval with `query_points()`
 
-Execute dense retrieval, sparse BM25 (`Modifier.IDF`), tenant filtering, and global score fusion in **one network round-trip**:
+Execute ACORN filtered dense retrieval, per-tenant IDF sparse retrieval, global DBSF fusion, and native `FormulaQuery` score boosting in **one network round-trip** (`labs/lab1_query_api.py`):
 
 ```python
 # https://qdrant.tech/documentation/concepts/hybrid-queries/
 from qdrant_client import models
 
+prefetches = [
+    models.Prefetch(
+        query=dense_vec, using="dense", filter=tenant_flt,
+        params=models.SearchParams(acorn=models.AcornSearchParams(enable=True)),
+        limit=50,
+    ),
+    models.Prefetch(
+        query=bm25_vec, using="bm25", filter=tenant_flt,
+        params=models.SearchParams(idf=models.IdfCorpusParams(corpus=tenant_flt)),
+        limit=50,
+    ),
+]
 res = client.query_points(
     collection_name="agent_demo",
-    prefetch=[
-        models.Prefetch(query=dense_vec, using="dense", filter=tenant_flt, limit=100),
-        models.Prefetch(query=bm25_vec,  using="bm25",  filter=tenant_flt, limit=100),
-    ],
-    # Root fusion runs ONCE globally across shards
+    prefetch=prefetches,
     query=models.FusionQuery(fusion=models.Fusion.DBSF),
     limit=10,
 )
 ```
 
-### Shard Fan-Out & Reranker Oracle Ceiling
-
-- `limit` inside `Prefetch` applies **per shard**. On 12 shards, `limit=200` forwards up to `2,400` candidates to collection-level fusion.
-- Before paying for an external cross-encoder reranker, compute `qdrant_workshop.oracle_ceiling(candidate_ids, relevance, k=10)`: score the retrieved candidates as if perfectly ordered. Only add a reranker if `oracle_ceiling - current_ndcg` is substantial and survives held-out testing ([Rethink Reranking](https://qdrant.tech/blog/rethink-reranking/) · [Candidate Depth](https://qdrant.tech/documentation/search-tuning/candidate-depth/)).
+- **Undersized Prefetch Warning:** Keep `Prefetch.limit` at **2x–10x** the outer `limit` (`20–100` for `limit=10`). Setting `Prefetch.limit == outer limit` starves fusion.
+- **Shard Fan-Out Rule:** `Prefetch.limit` runs **per shard**. On 12 shards, `limit=200` forwards up to `2,400` candidates to collection-level fusion.
+- **Oracle Ceiling & Relevance Feedback:** Measure `qdrant_workshop.oracle_ceiling()` before buying an external reranker ([Rethink Reranking](https://qdrant.tech/blog/rethink-reranking/)). When the dense retriever itself misses relevant items outside the initial ANN pool, Qdrant's index-native **Relevance Feedback API (`v1.17+`)** distills 3–5 scored seeds into traversal with ~5x lower cost than reranking 25 candidates.
 
 ## 3. Self-Correcting Agent Loops with Deterministic QPP
 
-An LLM cannot fix missing retrieval context by reasoning harder. Use `qdrant_workshop.compute_qpp_signals()` ([Predicting Weak Retrieval Without an LLM](https://qdrant.tech/articles/predicting-weak-retrieval/)) to flag weak retrieval **before** LLM synthesis:
+Use `qdrant_workshop.compute_qpp_signals()` ([Predicting Weak Retrieval Without an LLM](https://qdrant.tech/articles/predicting-weak-retrieval/)) to detect weak retrieval **before** LLM synthesis:
+- `top_score` below threshold
+- Flat `dense_variance` across top results
+- Low `dense_sparse_overlap` (Jaccard divergence between semantic and lexical legs)
 
-1. `top_score` below confidence floor
-2. Flat `dense_variance` across top results
-3. Low `dense_sparse_overlap` (Jaccard divergence between semantic and lexical legs)
+## 4. Storage, Quantization & Multitenancy (`v1.16`–`v1.20+`)
 
-When `weak_retrieval=True`, the agent loop (`labs/lab2_qpp_agent_loop.py`) rewrites the query, widens `Prefetch` depth, relaxes overly narrow metadata filters, or escalates to a reranker.
-
-## 4. Cloud-Native Scale & Storage Levers (Qdrant v1.19–v1.20+)
-
-- **Memory Tiers (`v1.19+`):** Explicit `memory` tiers (`pinned`, `cached`, `cold`) replace legacy `on_disk` / `memmap_threshold`.
-- **Quantization (`v1.20+`):** `turbo8` and `turbo16` hold vectors in 1/4 or 1/2 of `float32` space within ~10% of `float32` latency. Always test quantization **before** shrinking candidate depth ([Outgrows RAM](https://qdrant.tech/documentation/search-tuning/outgrows-ram/)).
+- **Memory Tiers (`v1.19+`) & `io_uring`:** Explicit `pinned`, `cached`, and `cold` tiers replace legacy `on_disk` / `memmap_threshold`. Enable `storage.performance.io_uring: auto` on Linux (`v1.19+`, automatic on Managed Cloud `v1.20+`) for concurrent cold reads. Monitor per-component RAM via `GET /collections/{name}/memory` (`v1.18+`) and `Slow Request Log` (`v1.16+`).
+- **TurboQuant (`v1.19`–`v1.20+`):** Distinguish **datatypes** (`turbo4`, `turbo8`, `turbo16` — replace originals in-place) from **quantization** (`bits4`, `bits8` — keep compressed copy in `pinned` RAM alongside originals). Test quantization **before** shrinking candidate depth ([Outgrows RAM](https://qdrant.tech/documentation/search-tuning/outgrows-ram/)).
 - **Per-Element Nested Indexes (`v1.20+`):** Up to 4x higher QPS on nested object arrays without flat-filter recall loss.
-- **Tenant-Aware HNSW (`is_tenant=True`):** Partition multi-agent or multi-customer workloads inside a single Kubernetes Qdrant collection instead of managing thousands of collections ([Multitenancy Guide](https://qdrant.tech/documentation/guides/multiple-partitions/)).
-
-## 5. Framework Integrations
-
-Wire `qdrant_client` + `preflight_hybrid_search` + `compute_qpp_signals` into **LangGraph**, **Pydantic AI**, **CrewAI**, or **LlamaIndex** ([Qdrant Frameworks](https://qdrant.tech/documentation/frameworks/)).
+- **Multitenancy (`is_tenant=True`, `payload_m`, `IdfCorpusParams`):** Default to one collection with `is_tenant=True` + per-tenant `IdfCorpusParams` (`v1.19+`, extended to BM25 `text` queries in `v1.20+`). Promote noisy large tenants (~20k+ points) to dedicated shards with **Tiered Multitenancy (`v1.16+`)**.
+- **Write-Read Contention (`v1.17.1+`):** Use `prevent_unoptimized=True` (with `wait=False` writes) or `indexed_only=True` to avoid scanning unindexed segments during bulk ingestion.

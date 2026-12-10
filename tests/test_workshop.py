@@ -37,7 +37,28 @@ def test_preflight_catches_missing_idf_and_nested_fusion(client):
     inner = models.Prefetch(query=fusion, score_threshold=0.5)
     req = models.QueryRequest(query=fusion, prefetch=inner)
     res = preflight_hybrid_search(client, "agent_demo", "bm25", query_request=req)
-    assert {"nested_fusion", "fusion_threshold"} <= codes(res)
+    assert {"nested_fusion", "fusion_threshold", "quantization_checked"} <= codes(res)
+
+    undersized_req = models.QueryRequest(
+        prefetch=[
+            models.Prefetch(
+                query=[0.1] * 8,
+                using="dense",
+                filter=models.Filter(must=[models.FieldCondition(key="tenant_id", match=models.MatchValue(value="t_cloud"))]),
+                limit=5,
+            ),
+            models.Prefetch(
+                query=models.SparseVector(indices=[0], values=[1.0]),
+                using="bm25",
+                filter=models.Filter(must=[models.FieldCondition(key="tenant_id", match=models.MatchValue(value="t_cloud"))]),
+                limit=5,
+            ),
+        ],
+        query=models.FusionQuery(fusion=models.Fusion.DBSF),
+        limit=5,
+    )
+    res_under = preflight_hybrid_search(client, "agent_demo", "bm25", query_request=undersized_req)
+    assert {"undersized_prefetch_limit", "unscoped_tenant_idf"} <= codes(res_under)
 
 
 def test_preflight_unindexed_filter_remote_vs_local(client):
@@ -82,6 +103,8 @@ def test_qpp_and_agent_loop_self_correction(client):
 
     res = hybrid_query(client, "agent_demo", "Modifier.IDF hybrid ranking", tenant_id="t_cloud")
     assert len(res.points) > 0
+    res_boost = hybrid_query(client, "agent_demo", "Modifier.IDF hybrid ranking", tenant_id="t_cloud", boost_recency=True)
+    assert len(res_boost.points) > 0
 
 
 def test_evals_oracle_ceiling_and_validation():

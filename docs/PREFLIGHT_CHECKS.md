@@ -7,12 +7,15 @@
 | `collection_green` | `info` | `info.status == GREEN` | Confirms background segment/HNSW optimisation finished | — |
 | `optimiser_not_green` | `warning` | `info.status != GREEN` | Timing before `GREEN` measures background indexing queues, not search | Poll `client.get_collection(name).status == CollectionStatus.GREEN` |
 | `dense_vectors_checked` | `info` | `config.params.vectors` | Records dense dimension & distance metric in `check.json` | — |
+| `quantization_checked` | `info` | `config.quantization_config` | Records quantization posture (`none` vs active method) | Validate recall vs `float32` baseline before shipping quantization |
 | `sparse_missing` | `error` | Named sparse vector presence | Missing vector name skips or breaks the sparse leg | Create collection with `sparse_vectors_config={name: SparseVectorParams(...)}` |
 | `idf_missing` | `error` | `params.modifier == Modifier.IDF` (`expects_idf=True`) | Without server IDF, common tokens drown rare keywords while results still return | Set `modifier=models.Modifier.IDF` on the sparse vector config |
 | `idf_double_weight` | `warning` | `params.modifier == Modifier.IDF` with `--encoder-includes-idf` | Double-weighting SPLADE/pre-weighted sparse vectors skews term weights | Set `modifier=models.Modifier.NONE` or drop `--encoder-includes-idf` |
 | `avg_len_unverified` | `warning` | Missing `--bm25-avg-len` or `--measured-avg-len` | Qdrant config does not store your client encoder's `avg_len` | Pass both `--bm25-avg-len` and `--measured-avg-len` |
 | `avg_len_drift` | `warning` | `abs(bm25_avg_len - measured_avg_len) / measured_avg_len > 0.15` | Corpus grew while BM25 length normalisation stayed stale | Recompute tokenized mean length and update encoder config |
 | `nested_fusion` | `warning` | `FusionQuery` / `RrfQuery` nested inside `Prefetch` | On multi-shard collections, nested fusion runs **per shard** instead of globally | Move `FusionQuery` to root `QueryRequest.query` unless shard-local fusion before rescoring is deliberate |
+| `undersized_prefetch_limit` | `warning` | Child `Prefetch.limit <= outer limit` under `FusionQuery` | Starves RRF/DBSF fusion of candidate overlap | Set `Prefetch.limit` to `2x–10x` outer `limit` (e.g., `20–100` for `limit=10`) |
+| `unscoped_tenant_idf` | `warning` | Filtered sparse `Prefetch` missing `params.idf` | IDF stats default to shard-wide across all tenants | Set `params=SearchParams(idf=IdfCorpusParams(corpus=tenant_filter))` (`v1.19+`) |
 | `fusion_threshold` | `warning` | `score_threshold` on a fused query | Cosine similarity (`0.0–1.0`) and RRF/DBSF scores are different scales | Calibrate thresholds separately on labeled dev queries |
 | `unindexed_filter_field` | `warning` | Filter keys missing from `info.payload_schema` (server Qdrant) | Unindexed filter fields fall back to full scans | Call `client.create_payload_index(...)` (use `is_tenant=True` for `tenant_id`) |
 | `filter_index_unverified` | `info` | Filters used against `QdrantLocal` (`:memory:` / local disk) | Local Python mode ignores payload indexes | Verify payload indexes against Docker or Qdrant Cloud |

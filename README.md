@@ -104,15 +104,17 @@ This creates:
 
 ### Lab 1 — Ground Your Coding Agent & Run `query_points()`
 
-1. Fetch Qdrant's machine-readable documentation entry points before letting an agent write Qdrant code:
+1. Install Qdrant's live Advisor skill (`skills.qdrant.tech`) or query Qdrant's entry points before letting an agent write Qdrant code:
    ```bash
+   npx skills add qdrant/skills/meta/qdrant-advisor
    curl -s https://qdrant.tech/llms.txt | head -n 25
    curl "https://search.qdrant.tech/md/documentation?q=prefetch+fusion+query_points"
    ```
-2. Optional: attach Qdrant's zero-auth Docs MCP server (`https://search.qdrant.tech/mcp`) to Claude Code, Cursor, or Antigravity, and review [`AGENTS.md`](AGENTS.md).
-3. Run the multi-stage `Prefetch` + root `FusionQuery(DBSF)` example:
+2. Open the repo in Claude Code, Cursor, or Antigravity—[`.mcp.json`](.mcp.json) auto-wires `qdrant-docs` (`https://search.qdrant.tech/mcp`) and `qdrant-cloud` (`https://api.cloud.qdrant.io/mcp`), and [`AGENTS.md`](AGENTS.md) enforces API and evaluation rules.
+3. Run the multi-stage `Prefetch` (ACORN + per-tenant `IdfCorpusParams`) + root `FusionQuery(DBSF)` example (pass `--boost-recency` to include a Stage-3 `FormulaQuery` exponential decay):
    ```bash
-   python labs/lab1_query_api.py --memory   # omit --memory to query your Qdrant server
+   python labs/lab1_query_api.py --memory                  # 2-stage hybrid
+   python labs/lab1_query_api.py --memory --boost-recency  # 3-stage with FormulaQuery
    ```
    Expected output:
    ```text
@@ -213,7 +215,8 @@ If your sparse encoder already applies term weights (for example SPLADE), pass `
 
 | Path | Contents |
 | --- | --- |
-| `AGENTS.md` | Agent specification for retrieval changes and evaluations |
+| `AGENTS.md` | Agent specification referencing `qdrant-advisor`, Query API, and eval rules |
+| `.mcp.json` | Bundled Qdrant Docs (`search.qdrant.tech/mcp`) & Cloud (`api.cloud.qdrant.io/mcp`) servers |
 | `qdrant_workshop/preflight.py` | Collection health, IDF, filter index, and `QueryRequest` AST checks |
 | `qdrant_workshop/qpp.py` | Deterministic Query Performance Prediction (`compute_qpp_signals`) |
 | `qdrant_workshop/evals.py` | `ndcg`, `oracle_ceiling`, `paired_interval`, `run_sweep`, query validation |
