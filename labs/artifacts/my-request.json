@@ -1,0 +1,99 @@
+{
+  "shard_key": null,
+  "prefetch": [
+    {
+      "prefetch": null,
+      "query": [
+        0.999657,
+        0.009898,
+        0.009898,
+        0.009898,
+        0.009898,
+        0.009898,
+        0.009898,
+        0.009898
+      ],
+      "using": "dense",
+      "filter": {
+        "should": null,
+        "min_should": null,
+        "must": [
+          {
+            "key": "tenant_id",
+            "match": {
+              "value": "t_cloud"
+            },
+            "range": null,
+            "geo_bounding_box": null,
+            "geo_radius": null,
+            "geo_polygon": null,
+            "values_count": null,
+            "is_empty": null,
+            "is_null": null
+          }
+        ],
+        "must_not": null
+      },
+      "params": null,
+      "score_threshold": null,
+      "limit": 5,
+      "lookup_from": null
+    },
+    {
+      "prefetch": null,
+      "query": {
+        "indices": [
+          18,
+          30,
+          35,
+          62,
+          67
+        ],
+        "values": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "using": "bm25",
+      "filter": {
+        "should": null,
+        "min_should": null,
+        "must": [
+          {
+            "key": "tenant_id",
+            "match": {
+              "value": "t_cloud"
+            },
+            "range": null,
+            "geo_bounding_box": null,
+            "geo_radius": null,
+            "geo_polygon": null,
+            "values_count": null,
+            "is_empty": null,
+            "is_null": null
+          }
+        ],
+        "must_not": null
+      },
+      "params": null,
+      "score_threshold": null,
+      "limit": 5,
+      "lookup_from": null
+    }
+  ],
+  "query": {
+    "fusion": "dbsf"
+  },
+  "using": null,
+  "filter": null,
+  "params": null,
+  "score_threshold": null,
+  "limit": 5,
+  "offset": null,
+  "with_vector": null,
+  "with_payload": null,
+  "lookup_from": null
+}

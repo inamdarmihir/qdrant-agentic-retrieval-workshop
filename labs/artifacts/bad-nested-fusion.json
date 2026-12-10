@@ -1,0 +1,49 @@
+{
+  "shard_key": null,
+  "prefetch": [
+    {
+      "prefetch": [
+        {
+          "prefetch": null,
+          "query": [
+            0.999657,
+            0.009898,
+            0.009898,
+            0.009898,
+            0.009898,
+            0.009898,
+            0.009898,
+            0.009898
+          ],
+          "using": "dense",
+          "filter": null,
+          "params": null,
+          "score_threshold": null,
+          "limit": 5,
+          "lookup_from": null
+        }
+      ],
+      "query": {
+        "fusion": "rrf"
+      },
+      "using": null,
+      "filter": null,
+      "params": null,
+      "score_threshold": 0.7,
+      "limit": 5,
+      "lookup_from": null
+    }
+  ],
+  "query": {
+    "fusion": "dbsf"
+  },
+  "using": null,
+  "filter": null,
+  "params": null,
+  "score_threshold": null,
+  "limit": 5,
+  "offset": null,
+  "with_vector": null,
+  "with_payload": null,
+  "lookup_from": null
+}

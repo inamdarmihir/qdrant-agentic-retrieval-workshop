@@ -1,0 +1,30 @@
+name: Qdrant Retrieval Preflight Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      collection:
+        description: "Qdrant collection name"
+        required: true
+        default: "agent_demo"
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Run read-only preflight gate
+        env:
+          QDRANT_API_KEY: ${{ secrets.QDRANT_READONLY_API_KEY }}
+        run: |
+          qdrant-preflight check \
+            --url "${{ vars.QDRANT_URL }}" \
+            --collection "${{ github.event.inputs.collection }}" \
+            --sparse-name bm25 \
+            --request labs/artifacts/my-request.json \
+            --strict \
+            --output results/check.json

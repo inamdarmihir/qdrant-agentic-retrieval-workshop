@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Agentic Retrieval Engineering with Qdrant — Workshop & Reference Kit">
+  <defs>
+    <linearGradient id="qbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B0F19"/>
+      <stop offset="0.65" stop-color="#121828"/>
+      <stop offset="1" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#DC244C"/>
+      <stop offset="1" stop-color="#6047FF"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="18" fill="url(#qbg)"/>
+  <rect x="0" y="0" width="1200" height="7" rx="3" fill="url(#accentBar)"/>
+  <g stroke="#6047FF" stroke-opacity="0.25" stroke-width="2" fill="none">
+    <polygon points="1040,48 1130,98 1130,198 1040,248 950,198 950,98"/>
+    <polygon points="1040,98 1085,123 1085,173 1040,198 995,173 995,123" stroke="#DC244C" stroke-opacity="0.45"/>
+  </g>
+  <text x="72" y="72" font-size="15" font-weight="700" fill="#DC244C" letter-spacing="1.8" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">QDRANT STAR WORKSHOP  ·  AGENTIC CLOUDVERSE</text>
+  <text x="72" y="132" font-size="52" font-weight="800" fill="#FFFFFF" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Agentic Retrieval with Qdrant</text>
+  <text x="72" y="178" font-size="21" fill="#CBD5E1" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Query API pipelines, deterministic preflight gates, QPP loops &amp; honest evals</text>
+  <rect x="72" y="214" rx="15" width="138" height="32" fill="#DC244C"/><text x="141" y="235" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Zero Downloads</text>
+  <rect x="222" y="214" rx="15" width="142" height="32" fill="#6047FF"/><text x="293" y="235" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Qdrant v1.20+</text>
+  <rect x="376" y="214" rx="15" width="140" height="32" fill="#FFFFFF" fill-opacity="0.12"/><text x="446" y="235" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">QPP Agent Loop</text>
+  <rect x="528" y="214" rx="15" width="148" height="32" fill="#FFFFFF" fill-opacity="0.12"/><text x="602" y="235" text-anchor="middle" font-size="14" font-weight="600" fill="#FFFFFF" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Read-Only CI Gate</text>
+</svg>

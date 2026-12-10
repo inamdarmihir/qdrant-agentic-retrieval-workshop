@@ -1,0 +1,103 @@
+"""Offline unit & lab integration tests for qdrant-agentic-retrieval-workshop."""
+from types import SimpleNamespace
+import pytest
+from qdrant_client import QdrantClient, models
+
+from qdrant_workshop import (
+    compute_qpp_signals,
+    ndcg,
+    oracle_ceiling,
+    paired_interval,
+    preflight_hybrid_search,
+    validate_queries,
+)
+from qdrant_workshop.cli import main as cli_main
+from labs.lab0_seed import seed_collections
+from labs.lab1_query_api import hybrid_query
+from labs.lab2_qpp_agent_loop import agentic_retrieve
+
+
+@pytest.fixture()
+def client():
+    c = QdrantClient(":memory:")
+    yield c
+    c.close()
+
+
+def codes(findings):
+    return {f.code for f in findings}
+
+
+def test_preflight_catches_missing_idf_and_nested_fusion(client):
+    seed_collections(client, remote=False)
+    broken = preflight_hybrid_search(client, "agent_demo_broken", "bm25")
+    assert "idf_missing" in codes(broken)
+
+    fusion = models.FusionQuery(fusion=models.Fusion.DBSF)
+    inner = models.Prefetch(query=fusion, score_threshold=0.5)
+    req = models.QueryRequest(query=fusion, prefetch=inner)
+    res = preflight_hybrid_search(client, "agent_demo", "bm25", query_request=req)
+    assert {"nested_fusion", "fusion_threshold"} <= codes(res)
+
+
+def test_preflight_unindexed_filter_remote_vs_local(client):
+    req = models.QueryRequest(
+        prefetch=[
+            models.Prefetch(
+                query=[0.1] * 8,
+                using="dense",
+                filter=models.Filter(
+                    must=[models.FieldCondition(key="tenant_id", match=models.MatchValue(value="t_cloud"))]
+                ),
+                limit=5,
+            )
+        ],
+        query=models.FusionQuery(fusion=models.Fusion.DBSF),
+        limit=5,
+    )
+    seed_collections(client, remote=False)
+    assert "filter_index_unverified" in codes(preflight_hybrid_search(client, "agent_demo", "bm25", query_request=req))
+
+    fake_info = SimpleNamespace(
+        status=models.CollectionStatus.GREEN,
+        config=SimpleNamespace(
+            params=SimpleNamespace(
+                vectors={"dense": models.VectorParams(size=8, distance=models.Distance.COSINE)},
+                sparse_vectors={"bm25": models.SparseVectorParams(modifier=models.Modifier.IDF)},
+            )
+        ),
+        payload_schema={},
+    )
+    fake_client = SimpleNamespace(_client=object(), get_collection=lambda _name: fake_info)
+    assert "unindexed_filter_field" in codes(preflight_hybrid_search(fake_client, "agent_demo", "bm25", query_request=req))
+
+    fake_info.payload_schema = {"tenant_id": object()}
+    assert "unindexed_filter_field" not in codes(preflight_hybrid_search(fake_client, "agent_demo", "bm25", query_request=req))
+
+
+def test_qpp_and_agent_loop_self_correction(client):
+    seed_collections(client, remote=False)
+    pts, report = agentic_retrieve(client, "agent_demo", "qpp dense_variance overlap mcp", tenant_id="t_cloud")
+    assert pts and not report.weak_retrieval
+
+    res = hybrid_query(client, "agent_demo", "Modifier.IDF hybrid ranking", tenant_id="t_cloud")
+    assert len(res.points) > 0
+
+
+def test_evals_oracle_ceiling_and_validation():
+    qrels = {"1": 1, "2": 2}
+    assert oracle_ceiling(["9", "2", "1"], qrels, k=2) == pytest.approx(1.0)
+    assert ndcg(["9", "2", "1"], qrels, k=2) < 1.0
+    low, high = paired_interval([0.8, 0.9], [0.6, 0.7])
+    assert low == pytest.approx(0.2) and high == pytest.approx(0.2)
+
+    good = {"id": "q1", "dense": [0.1, 0.2], "sparse": {"indices": [1], "values": [0.5]}, "qrels": {"1": 1}}
+    validate_queries([good], dense_size=2)
+    with pytest.raises(ValueError):
+        validate_queries([good], dense_size=3)
+
+
+def test_cli_version_flag():
+    with pytest.raises(SystemExit) as exc:
+        cli_main(["--version"])
+    assert exc.value.code == 0
