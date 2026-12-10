@@ -1,8 +1,39 @@
+<p align="center">
+  <a href="https://github.com/inamdarmihir/qdrant-agentic-retrieval-workshop">
+    <img src="docs/assets/banner.svg" width="840" alt="Agentic Retrieval Engineering with Qdrant">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/inamdarmihir/qdrant-agentic-retrieval-workshop/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/inamdarmihir/qdrant-agentic-retrieval-workshop/ci.yml?branch=main&label=CI&color=6047FF&style=flat-square" alt="CI">
+  </a>
+  <img src="https://img.shields.io/badge/Qdrant-v1.20%2B-DC244C?style=flat-square" alt="Qdrant v1.20+">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-0B0F19?style=flat-square" alt="Python 3.10+">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-DC244C?style=flat-square" alt="License: MIT">
+  </a>
+</p>
+
+<p align="center">
+  <a href="#setup">Setup</a>
+  ·
+  <a href="#hands-on-labs">Labs</a>
+  ·
+  <a href="#running-qdrant-preflight-on-your-own-collection">Preflight CLI</a>
+  ·
+  <a href="#documentation">Documentation</a>
+  ·
+  <a href="AGENTS.md">AGENTS.md</a>
+</p>
+
+---
+
 # Qdrant Agentic Retrieval Workshop
 
-Read-only preflight checks, Query Performance Prediction (QPP) signals, and runnable labs for building and auditing hybrid retrieval systems on Qdrant.
+Read-only preflight checks, deterministic Query Performance Prediction (QPP) gates, and runnable labs for building and auditing hybrid retrieval systems on **Qdrant**.
 
-Designed for 30–45 minute hands-on sessions (first built for Agentic CloudVerse, Kolkata) and as a reusable reference repository. Everything runs locally with `qdrant-client` and `numpy`—no GPU, no LLM API keys, and no large model downloads are required.
+Built for 30–45 minute hands-on sessions (first delivered at **Agentic CloudVerse, Kolkata**) and structured as a reusable engineering reference. Every lab runs locally with `qdrant-client` and `numpy`—no GPU, no LLM API keys, and no large model downloads are required.
 
 ---
 
@@ -194,8 +225,9 @@ If your sparse encoder already applies term weights (for example SPLADE), pass `
 
 ---
 
-## Scope & Companion Repository
+## Scope & Qdrant References
 
 - The `labs/` scripts use small, deterministic 8-dimensional vectors so the workshop runs reliably without downloads or GPU access.
 - For full BEIR SciFact benchmarking (`5,183` abstracts, `sentence-transformers/all-MiniLM-L6-v2` + `Qdrant/bm25`, `150/150` dev/held-out split, and committed CSV/metadata), see [`inamdarmihir/qdrant-hybrid-preflight`](https://github.com/inamdarmihir/qdrant-hybrid-preflight).
+- Qdrant resources: [Documentation](https://qdrant.tech/documentation/) · [Frameworks](https://qdrant.tech/documentation/frameworks/) · [Agentic Benchmarking](https://qdrant.tech/blog/agentic-benchmarking/) · [Qdrant 1.20 Performance](https://qdrant.tech/blog/qdrant-1.20-performance/).
 - License: [MIT](LICENSE).
