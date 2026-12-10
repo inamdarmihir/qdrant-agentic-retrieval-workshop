@@ -1,12 +1,11 @@
-"""Lab 2: Self-correcting Agentic Retrieval Loop gated by deterministic QPP signals.
+"""Lab 2: Retrieval loop gated by deterministic QPP signals.
 
 Docs: https://qdrant.tech/articles/predicting-weak-retrieval/
 """
 import argparse
-import os
 from qdrant_client import QdrantClient, models
 from qdrant_workshop import compute_qpp_signals
-from labs.lab0_seed import encode_dense, encode_sparse, seed_collections
+from qdrant_workshop.fixtures import connect_client, encode_dense, encode_sparse, seed_collections
 
 
 def agentic_retrieve(client: QdrantClient, collection: str, query_text: str, tenant_id: str | None = None):
@@ -42,11 +41,11 @@ def agentic_retrieve(client: QdrantClient, collection: str, query_text: str, ten
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--url", default=os.environ.get("QDRANT_URL", "http://localhost:6333"))
-    ap.add_argument("--memory", action="store_true")
+    ap.add_argument("--url", default=None, help="Qdrant URL (defaults to QDRANT_URL or http://localhost:6333)")
+    ap.add_argument("--memory", action="store_true", help="Use Qdrant in-memory mode instead of a server")
     args = ap.parse_args()
 
-    client = QdrantClient(":memory:") if args.memory else QdrantClient(url=args.url, api_key=os.environ.get("QDRANT_API_KEY"))
+    client = connect_client(url=args.url, memory=args.memory)
     try:
         if args.memory:
             seed_collections(client, remote=False)

@@ -1,4 +1,4 @@
-"""Qdrant Agentic Retrieval Workshop toolkit: preflight, QPP, and honest evals."""
+"""Qdrant retrieval engineering toolkit: preflight checks, QPP signals, and evaluation helpers."""
 from .evals import ndcg, oracle_ceiling, paired_interval, run_sweep, validate_queries
 from .preflight import Finding, preflight_hybrid_search
 from .qpp import QPPReport, compute_qpp_signals

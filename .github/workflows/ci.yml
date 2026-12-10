@@ -22,4 +22,5 @@ jobs:
       - run: python labs/lab0_seed.py --memory
       - run: python labs/lab1_query_api.py --memory
       - run: python labs/lab2_qpp_agent_loop.py --memory
+      - run: python labs/lab3_broken_benchmark.py
       - run: python labs/lab3_fixed_benchmark.py

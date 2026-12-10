@@ -1,126 +1,201 @@
-<p align="center">
-  <a href="https://github.com/inamdarmihir/qdrant-agentic-retrieval-workshop">
-    <img src="docs/assets/banner.svg" width="840px" alt="Agentic Retrieval Engineering with Qdrant — Workshop & Reference Kit">
-  </a>
-</p>
+# Qdrant Agentic Retrieval Workshop
 
-<p align="center">
-  <a href="#60-second-workshop-quickstart">Quickstart</a>
-  ·
-  <a href="labs/README.md">Hands-On Labs</a>
-  ·
-  <a href="docs/PREFLIGHT_CHECKS.md">Preflight Reference</a>
-  ·
-  <a href="docs/AGENTIC_ARCHITECTURE.md">Agentic Architecture</a>
-  ·
-  <a href="docs/BENCHMARK_DISCIPLINE.md">Benchmark Discipline</a>
-  ·
-  <a href="docs/MCP_AND_CI_SETUP.md">MCP &amp; CI</a>
-  ·
-  <a href="AGENTS.md">AGENTS.md</a>
-</p>
+Read-only preflight checks, Query Performance Prediction (QPP) signals, and runnable labs for building and auditing hybrid retrieval systems on Qdrant.
 
-# Agentic Retrieval Engineering with Qdrant
-
-A standalone, zero-download hands-on workshop and reusable engineering reference for **Agentic Retrieval with Qdrant** (built for **Agentic CloudVerse Kolkata — AAIF × Cloud Native Kolkata**).
-
-| Pillar | What you get |
-| --- | --- |
-| **Zero-Wi-Fi Workshop (`labs/`)** | Runs in <2 seconds with no GPU, no API keys, and no large model downloads (`Docker`, `Qdrant Cloud Free`, or `:memory:`). |
-| **Qdrant Query API (`lab1`)** | Multi-stage `Prefetch` + root `FusionQuery(DBSF)` + `is_tenant=True` multi-tenancy in one round-trip. |
-| **Self-Correcting QPP Loop (`lab2`)** | Deterministic Query Performance Prediction (`top_score`, `dense_variance`, `dense_sparse_overlap`) before LLM/reranker spend. |
-| **Deterministic Preflight (`qdrant-preflight`)** | Read-only collection & `QueryRequest` audit catching `idf_missing`, `nested_fusion`, `optimiser_not_green`, and `unindexed_filter_field` (`exit 2`). |
-| **Documentation Hub (`docs/` + `AGENTS.md`)** | Drop-in `AGENTS.md` contract, MCP setup, GitHub Actions CI gate, and full Qdrant v1.20+ architecture notes. |
+Designed for 30–45 minute hands-on sessions (first built for Agentic CloudVerse, Kolkata) and as a reusable reference repository. Everything runs locally with `qdrant-client` and `numpy`—no GPU, no LLM API keys, and no large model downloads are required.
 
 ---
 
-## 60-Second Workshop Quickstart
+## Prerequisites
 
-Choose **one** Qdrant target:
-- **Docker (Qdrant v1.20+):**
-  ```bash
-  docker run -d --name qdrant-lab -p 6333:6333 qdrant/qdrant:latest
-  export QDRANT_URL="http://localhost:6333"
-  ```
-- **Qdrant Cloud Free Tier (if venue Wi-Fi blocks Docker pulls):** create a 1GB cluster at [`cloud.qdrant.io`](https://cloud.qdrant.io) and export `QDRANT_URL` + `QDRANT_API_KEY`.
-- **In-Memory (`:memory:`):** omit Docker and pass `--memory` to any lab script.
+- **Python 3.10+**
+- **One Qdrant instance** (pick one):
+  - **Docker (recommended):** Qdrant `v1.20+` locally on port `6333`
+  - **Qdrant Cloud Free Tier:** 1 GB cluster at [cloud.qdrant.io](https://cloud.qdrant.io)
+  - **In-memory mode:** pass `--memory` to any lab script to run without Docker or network access
 
-Clone, install, and seed `agent_demo` + `agent_demo_broken` in under 2 seconds:
+---
+
+## Setup
+
+### 1. Start Qdrant
+
+Skip this step if you plan to run the labs with `--memory`.
+
+```bash
+# Option A: Local Docker (Qdrant v1.20+)
+docker run -d --name qdrant-lab -p 6333:6333 qdrant/qdrant:latest
+export QDRANT_URL="http://localhost:6333"
+
+# Option B: Qdrant Cloud Free Tier
+# export QDRANT_URL="https://<your-cluster>.cloud.qdrant.io:6333"
+# export QDRANT_API_KEY="<your-api-key>"
+```
+
+### 2. Clone and Install
 
 ```bash
 git clone https://github.com/inamdarmihir/qdrant-agentic-retrieval-workshop.git
 cd qdrant-agentic-retrieval-workshop
+python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-
-python labs/lab0_seed.py --url "${QDRANT_URL:-}"   # or: python labs/lab0_seed.py --memory
 ```
 
----
-
-## Walk the Four Labs
-
-| Lab | Command / Artifact | What it teaches |
-| --- | --- | --- |
-| **Lab 0: Sandbox** | `python labs/lab0_seed.py` | Seeds `agent_demo` (`Modifier.IDF`, `is_tenant=True`) & `agent_demo_broken` + JSON fixtures |
-| **Lab 1: Grounding & Query API** | `python labs/lab1_query_api.py` + [`AGENTS.md`](AGENTS.md) | `llms.txt`, Skills, Docs MCP + multi-stage `client.query_points()` |
-| **Lab 2: Preflight + QPP Loop** | `qdrant-preflight check ...` + `python labs/lab2_qpp_agent_loop.py` | Catch `idf_missing` (`exit 2`) and self-correct weak retrieval via QPP |
-| **Lab 3: Break the Benchmark** | `python labs/lab3_broken_benchmark.py` vs [`lab3_fixed_benchmark.py`](labs/lab3_fixed_benchmark.py) | Spot 6 silent flaws (`# A`–`# F`), then verify cold/warm `p50`/`p99` + JSONL output |
-
-See [`labs/README.md`](labs/README.md) for copy-paste commands for every step.
-
----
-
-## Documentation Standpoint
-
-| Guide | Purpose |
-| --- | --- |
-| [`AGENTS.md`](AGENTS.md) | Copy-paste coding-agent specification (`llms.txt`, `Skills`, `Docs MCP`, `query_points()`, `agent_*` safety) |
-| [`docs/PREFLIGHT_CHECKS.md`](docs/PREFLIGHT_CHECKS.md) | Every finding `code`, default `level`, Qdrant internals, and exact fix |
-| [`docs/AGENTIC_ARCHITECTURE.md`](docs/AGENTIC_ARCHITECTURE.md) | Query API, QPP gating, shard fan-out, oracle reranker ceiling, Qdrant `v1.20` (`turbo8`, `is_tenant=True`) |
-| [`docs/BENCHMARK_DISCIPLINE.md`](docs/BENCHMARK_DISCIPLINE.md) | Avoiding synthetic data, closed-client omission, cold/warm mixing, and dev/held-out leakage |
-| [`docs/MCP_AND_CI_SETUP.md`](docs/MCP_AND_CI_SETUP.md) | Zero-auth Qdrant Docs MCP + GitHub Actions preflight workflow |
-
----
-
-## CLI Quick Reference (`qdrant-preflight`)
+Verify the CLI and offline test suite:
 
 ```bash
-# 1. Read-only preflight check (exits 2 on errors; add --strict to fail on warnings too)
+qdrant-preflight --version
+pytest -q
+```
+
+### 3. Seed the Demo Collections (Lab 0)
+
+```bash
+python labs/lab0_seed.py            # uses $QDRANT_URL or http://localhost:6333
+# or: python labs/lab0_seed.py --memory
+```
+
+Expected output:
+
+```text
+Wrote lab artifacts to .../labs/artifacts
+Seeded collections: agent_demo (healthy) and agent_demo_broken (missing Modifier.IDF)
+```
+
+This creates:
+- `agent_demo` — `dense` (8-dim cosine) + `bm25` (`Modifier.IDF`) + `tenant_id` keyword payload index (`is_tenant=True`).
+- `agent_demo_broken` — identical points, but `bm25` has `Modifier.NONE` so you can observe silent sparse failures and trigger preflight exit code `2`.
+- `labs/artifacts/` — `my-request.json`, `bad-nested-fusion.json`, `dev.json`, and `heldout.json`.
+
+---
+
+## Hands-On Labs
+
+### Lab 1 — Ground Your Coding Agent & Run `query_points()`
+
+1. Fetch Qdrant's machine-readable documentation entry points before letting an agent write Qdrant code:
+   ```bash
+   curl -s https://qdrant.tech/llms.txt | head -n 25
+   curl "https://search.qdrant.tech/md/documentation?q=prefetch+fusion+query_points"
+   ```
+2. Optional: attach Qdrant's zero-auth Docs MCP server (`https://search.qdrant.tech/mcp`) to Claude Code, Cursor, or Antigravity, and review [`AGENTS.md`](AGENTS.md).
+3. Run the multi-stage `Prefetch` + root `FusionQuery(DBSF)` example:
+   ```bash
+   python labs/lab1_query_api.py --memory   # omit --memory to query your Qdrant server
+   ```
+   Expected output:
+   ```text
+   1. id=2 score=1.1833 | Set Modifier.IDF on sparse BM25 vectors so rare domain terms keep strong weight.
+   2. id=1 score=1.1818 | Qdrant Query API uses Prefetch and root FusionQuery DBSF for global hybrid ranking.
+   3. id=5 score=0.3832 | Use is_tenant=True payload indexes to partition multi-agent collections on Kubernetes.
+   ```
+
+### Lab 2 — Preflight Gate (`exit 2`) & QPP Retrieval Loop
+
+1. Run `qdrant-preflight check` against the healthy `agent_demo` collection (requires Docker or Cloud Qdrant; local `:memory:` mode is not supported by `--url`):
+   ```bash
+   qdrant-preflight check \
+     --url "${QDRANT_URL:-http://localhost:6333}" \
+     --collection agent_demo \
+     --sparse-name bm25 \
+     --request labs/artifacts/my-request.json \
+     --bm25-avg-len 18.0 --measured-avg-len 18.0 \
+     --labeled-query-count 50 \
+     --output results/check_ok.json
+   ```
+2. Run against `agent_demo_broken` with `bad-nested-fusion.json` and `--strict` to verify non-zero failure (`exit 2`):
+   ```bash
+   qdrant-preflight check \
+     --url "${QDRANT_URL:-http://localhost:6333}" \
+     --collection agent_demo_broken \
+     --sparse-name bm25 \
+     --request labs/artifacts/bad-nested-fusion.json \
+     --strict \
+     --output results/check_fail.json
+   echo "Exit code: $?"
+   ```
+3. Run the deterministic QPP loop (`top_score`, `dense_variance`, `dense_sparse_overlap`):
+   ```bash
+   python labs/lab2_qpp_agent_loop.py --memory
+   ```
+   Expected output:
+   ```text
+   Attempt 1 (tenant=t_cloud, depth=3) -> weak=True, reasons=('low_top_score(0.043<0.550)', ...)
+   Attempt 2 (tenant=None, depth=10) -> weak=False, reasons=()
+   Final top hit: Query Performance Prediction checks top_score, dense_variance, and dense-sparse overlap.
+   ```
+
+### Lab 3 — Audit a Broken Benchmark
+
+1. Run the deliberately flawed script and identify all six issues (`# A` through `# F`) in [`labs/lab3_broken_benchmark.py`](labs/lab3_broken_benchmark.py):
+   ```bash
+   python labs/lab3_broken_benchmark.py
+   ```
+2. Compare against the fixed version in [`labs/lab3_fixed_benchmark.py`](labs/lab3_fixed_benchmark.py):
+   ```bash
+   python labs/lab3_fixed_benchmark.py
+   ```
+   This waits for `CollectionStatus.GREEN`, separates cold and warm latency passes (`p50`/`p99`), tunes on `dev.json` only, scores `heldout.json` once, and writes raw per-query rows to `results/lab3_heldout.jsonl`.
+
+---
+
+## Running `qdrant-preflight` on Your Own Collection
+
+`check` and `sweep` never write to or modify your collection.
+
+```bash
+# Audit collection schema, IDF modifier, payload filter indexes, and QueryRequest structure
 qdrant-preflight check \
-  --url http://localhost:6333 \
-  --collection agent_demo \
+  --url https://your-cluster.cloud.qdrant.io:6333 \
+  --collection your_collection \
   --sparse-name bm25 \
-  --request labs/artifacts/my-request.json \
+  --request path/to/query_request.json \
   --output results/check.json
 
-# 2. Read-only fusion sweep (dense & sparse baselines + DBSF/RRF + oracle ceiling + 95% bootstrap CI)
+# Run a read-only DBSF / RRF candidate-depth sweep on dev queries
 qdrant-preflight sweep \
-  --url http://localhost:6333 \
-  --collection agent_demo \
-  --queries labs/artifacts/dev.json \
-  --depths 5 10 --limit 5 \
+  --url https://your-cluster.cloud.qdrant.io:6333 \
+  --collection your_collection \
+  --dense-name dense \
+  --sparse-name bm25 \
+  --queries path/to/dev_queries.json \
+  --depths 50 200 --ks 2 20 61 --limit 10 \
   --output results/sweep.json
 ```
+
+If your sparse encoder already applies term weights (for example SPLADE), pass `--encoder-includes-idf`. Set `QDRANT_API_KEY` in the environment when authenticating against Qdrant Cloud or a secured server.
+
+---
+
+## Documentation
+
+- [`AGENTS.md`](AGENTS.md) — Rules for coding agents working on Qdrant retrieval code and benchmarks.
+- [`docs/PREFLIGHT_CHECKS.md`](docs/PREFLIGHT_CHECKS.md) — Every preflight finding `code`, severity level, underlying Qdrant behavior, and remediation.
+- [`docs/AGENTIC_ARCHITECTURE.md`](docs/AGENTIC_ARCHITECTURE.md) — `query_points()` multi-stage retrieval, QPP gating, shard fan-out math, reranker oracle ceiling, and Qdrant `v1.19`–`v1.20+` storage/quantization settings.
+- [`docs/BENCHMARK_DISCIPLINE.md`](docs/BENCHMARK_DISCIPLINE.md) — Six failure modes in agent-written benchmarks and how to prevent them.
+- [`docs/MCP_AND_CI_SETUP.md`](docs/MCP_AND_CI_SETUP.md) — Wiring Qdrant MCP servers and running `qdrant-preflight` as a GitHub Actions PR gate.
+- [`labs/README.md`](labs/README.md) — Quick command sheet for running the labs during a 30–45 minute workshop.
 
 ---
 
 ## Repository Layout
 
-| Path | Purpose |
+| Path | Contents |
 | --- | --- |
-| `AGENTS.md` | Reusable coding-agent contract for Qdrant retrieval engineering |
-| `qdrant_workshop/preflight.py` | Read-only collection health, IDF, filter index, and `QueryRequest` AST checks |
-| `qdrant_workshop/qpp.py` | Deterministic Query Performance Prediction signals (`compute_qpp_signals`) |
-| `qdrant_workshop/evals.py` | `ndcg`, `oracle_ceiling`, `paired_interval`, `run_sweep`, and query validation |
-| `qdrant_workshop/cli.py` | `qdrant-preflight check` / `sweep` CLI (`--strict`, `exit 2`) |
-| `labs/` | Zero-download hands-on labs (`lab0`–`lab3`) and generated JSON artifacts |
-| `docs/` | Reference docs for preflight codes, agentic architecture, benchmarks, MCP, and CI |
-| `tests/test_workshop.py` | Offline unit & integration tests (`pytest -q`) |
+| `AGENTS.md` | Agent specification for retrieval changes and evaluations |
+| `qdrant_workshop/preflight.py` | Collection health, IDF, filter index, and `QueryRequest` AST checks |
+| `qdrant_workshop/qpp.py` | Deterministic Query Performance Prediction (`compute_qpp_signals`) |
+| `qdrant_workshop/evals.py` | `ndcg`, `oracle_ceiling`, `paired_interval`, `run_sweep`, query validation |
+| `qdrant_workshop/fixtures.py` | Deterministic encoder and collection seeding helpers for the labs |
+| `qdrant_workshop/cli.py` | `qdrant-preflight` CLI entrypoint (`check`, `sweep`, `--strict`) |
+| `labs/` | Runnable Lab 0–3 scripts and JSON artifacts |
+| `docs/` | Reference documentation for checks, architecture, benchmarks, MCP, and CI |
+| `tests/test_workshop.py` | Offline unit and lab integration tests |
 
 ---
 
-## Companion Benchmark & License
+## Scope & Companion Repository
 
-- Full BEIR SciFact (5,183 abstracts, FastEmbed MiniLM + `Qdrant/bm25`) reproduction lives in the companion benchmark repo: [`inamdarmihir/qdrant-hybrid-preflight`](https://github.com/inamdarmihir/qdrant-hybrid-preflight).
-- Official Qdrant references: [Documentation](https://qdrant.tech/documentation/) · [Frameworks](https://qdrant.tech/documentation/frameworks/) · [Agentic Benchmarking](https://qdrant.tech/blog/agentic-benchmarking/) · [Qdrant 1.20 Performance](https://qdrant.tech/blog/qdrant-1.20-performance/).
+- The `labs/` scripts use small, deterministic 8-dimensional vectors so the workshop runs reliably without downloads or GPU access.
+- For full BEIR SciFact benchmarking (`5,183` abstracts, `sentence-transformers/all-MiniLM-L6-v2` + `Qdrant/bm25`, `150/150` dev/held-out split, and committed CSV/metadata), see [`inamdarmihir/qdrant-hybrid-preflight`](https://github.com/inamdarmihir/qdrant-hybrid-preflight).
 - License: [MIT](LICENSE).

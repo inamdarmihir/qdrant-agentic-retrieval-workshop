@@ -1,4 +1,4 @@
-"""Offline unit & lab integration tests for qdrant-agentic-retrieval-workshop."""
+"""Offline unit & lab integration tests."""
 from types import SimpleNamespace
 import pytest
 from qdrant_client import QdrantClient, models
@@ -12,7 +12,7 @@ from qdrant_workshop import (
     validate_queries,
 )
 from qdrant_workshop.cli import main as cli_main
-from labs.lab0_seed import seed_collections
+from qdrant_workshop.fixtures import resolve_qdrant_url, seed_collections
 from labs.lab1_query_api import hybrid_query
 from labs.lab2_qpp_agent_loop import agentic_retrieve
 
@@ -97,7 +97,13 @@ def test_evals_oracle_ceiling_and_validation():
         validate_queries([good], dense_size=3)
 
 
-def test_cli_version_flag():
+def test_url_resolution_and_cli_version(monkeypatch):
+    monkeypatch.delenv("QDRANT_URL", raising=False)
+    assert resolve_qdrant_url("") == "http://localhost:6333"
+    monkeypatch.setenv("QDRANT_URL", "https://example.cloud.qdrant.io:6333")
+    assert resolve_qdrant_url("") == "https://example.cloud.qdrant.io:6333"
+    assert resolve_qdrant_url("http://127.0.0.1:6333") == "http://127.0.0.1:6333"
+
     with pytest.raises(SystemExit) as exc:
         cli_main(["--version"])
     assert exc.value.code == 0

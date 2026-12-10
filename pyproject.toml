@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "qdrant-agentic-retrieval-workshop"
 version = "0.1.0"
-description = "Hands-on workshop, reference documentation, deterministic preflight gate, and QPP agent loop for Qdrant retrieval engineering."
+description = "Read-only preflight checks, QPP confidence signals, evaluation utilities, and labs for Qdrant retrieval engineering."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -39,3 +39,4 @@ packages = ["qdrant_workshop"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

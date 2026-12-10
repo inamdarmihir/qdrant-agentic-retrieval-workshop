@@ -1,13 +1,12 @@
-"""Lab 1: Canonical Qdrant Query API (multi-stage Prefetch + root DBSF + tenant filter).
+"""Lab 1: Multi-stage Prefetch + root DBSF fusion + tenant_id filter via query_points().
 
 Docs:
   - Hybrid Queries: https://qdrant.tech/documentation/concepts/hybrid-queries/
   - Multitenancy:   https://qdrant.tech/documentation/guides/multiple-partitions/
 """
 import argparse
-import os
 from qdrant_client import QdrantClient, models
-from labs.lab0_seed import encode_dense, encode_sparse, seed_collections
+from qdrant_workshop.fixtures import connect_client, encode_dense, encode_sparse, seed_collections
 
 
 def hybrid_query(client: QdrantClient, collection: str, query_text: str, tenant_id: str, limit: int = 3):
@@ -26,7 +25,7 @@ def hybrid_query(client: QdrantClient, collection: str, query_text: str, tenant_
                 limit=10,
             ),
         ],
-        # Root fusion runs ONCE globally after shards merge:
+        # Root fusion runs once globally after shards merge.
         query=models.FusionQuery(fusion=models.Fusion.DBSF),
         limit=limit,
         with_payload=True,
@@ -35,11 +34,11 @@ def hybrid_query(client: QdrantClient, collection: str, query_text: str, tenant_
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--url", default=os.environ.get("QDRANT_URL", "http://localhost:6333"))
-    ap.add_argument("--memory", action="store_true")
+    ap.add_argument("--url", default=None, help="Qdrant URL (defaults to QDRANT_URL or http://localhost:6333)")
+    ap.add_argument("--memory", action="store_true", help="Use Qdrant in-memory mode instead of a server")
     args = ap.parse_args()
 
-    client = QdrantClient(":memory:") if args.memory else QdrantClient(url=args.url, api_key=os.environ.get("QDRANT_API_KEY"))
+    client = connect_client(url=args.url, memory=args.memory)
     try:
         if args.memory:
             seed_collections(client, remote=False)

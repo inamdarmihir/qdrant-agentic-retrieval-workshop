@@ -1,8 +1,8 @@
-"""Lab 3 (Pair Debugging Challenge): Spot the 6 silent flaws (# A through # F)."""
+"""Lab 3 (Pair Debugging Exercise): Spot the 6 flaws (# A through # F)."""
 import time
 from qdrant_client import QdrantClient, models
 from qdrant_workshop import ndcg
-from labs.lab0_seed import encode_dense
+from qdrant_workshop.fixtures import encode_dense
 
 
 def make_fake_texts(n):

@@ -1,11 +1,11 @@
-"""Lab 3 (Reference Fix): Real split, GREEN readiness, cold vs warm p50/p99, raw JSONL output."""
+"""Lab 3 (Reference Fix): GREEN readiness, cold/warm p50/p99, split discipline, JSONL output."""
 import json
 import time
 from pathlib import Path
 import numpy as np
 from qdrant_client import QdrantClient, models
 from qdrant_workshop import ndcg, preflight_hybrid_search
-from labs.lab0_seed import seed_collections
+from qdrant_workshop.fixtures import seed_collections
 
 
 def wait_until_green(client: QdrantClient, collection: str) -> None:
