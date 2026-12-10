@@ -61,3 +61,17 @@ Use `qdrant_workshop.compute_qpp_signals()` ([Predicting Weak Retrieval Without 
 - **Per-Element Nested Indexes (`v1.20+`):** Up to 4x higher QPS on nested object arrays without flat-filter recall loss.
 - **Multitenancy (`is_tenant=True`, `payload_m`, `IdfCorpusParams`):** Default to one collection with `is_tenant=True` + per-tenant `IdfCorpusParams` (`v1.19+`, extended to BM25 `text` queries in `v1.20+`). Promote noisy large tenants (~20k+ points) to dedicated shards with **Tiered Multitenancy (`v1.16+`)**.
 - **Write-Read Contention (`v1.17.1+`):** Use `prevent_unoptimized=True` (with `wait=False` writes) or `indexed_only=True` to avoid scanning unindexed segments during bulk ingestion.
+
+## 5. Qdrant Engineering Do's & Don'ts
+
+Derived from [`qdrant/skills`](https://github.com/qdrant/skills):
+
+| Do | Don't |
+| --- | --- |
+| Size `Prefetch.limit` **2x–10x** outer `limit` (`20–100` for `limit=10`). | Set `Prefetch.limit == outer limit` (starves RRF/DBSF fusion). |
+| Place `FusionQuery` at the root `QueryRequest.query`. | Nest `FusionQuery` inside `Prefetch` unintentionally (runs shard-locally). |
+| Scope filtered sparse/BM25 IDF with `IdfCorpusParams` (`v1.19+`). | Assume payload tenant filters isolate shard-wide IDF statistics. |
+| Default to one collection with `is_tenant=True` (promote heavy tenants with Tiered Multitenancy). | Create thousands of per-tenant collections, or set `m=0` if unfiltered queries run. |
+| Keep quantized vectors in `pinned` RAM (`turbo8`/`bits8`) and validate recall vs `float32`. | Leave quantized vectors `cold`/`cached` on disk while originals are on disk (disk thrashing). |
+| Reduce `default_segment_number` (e.g. `2`) for **throughput**; match CPU cores (e.g. `16`) for **latency**. | Tune segment count in the wrong direction for your bottleneck. |
+| Wait for `CollectionStatus.GREEN` (or `prevent_unoptimized=True`), check `Slow Request Log`, and split cold/warm runs. | Blame Qdrant latency while segments are still optimizing or mix cold/warm passes. |
