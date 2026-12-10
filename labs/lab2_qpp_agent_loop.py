@@ -3,9 +3,22 @@
 Docs: https://qdrant.tech/articles/predicting-weak-retrieval/
 """
 import argparse
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from qdrant_client import QdrantClient, models
 from qdrant_workshop import compute_qpp_signals
-from qdrant_workshop.fixtures import connect_client, encode_dense, encode_sparse, seed_collections
+from qdrant_workshop.fixtures import (
+    connect_client,
+    encode_dense,
+    encode_sparse,
+    ensure_demo_collections,
+    resolve_qdrant_url,
+)
 
 
 def agentic_retrieve(client: QdrantClient, collection: str, query_text: str, tenant_id: str | None = None):
@@ -47,11 +60,15 @@ def main():
 
     client = connect_client(url=args.url, memory=args.memory)
     try:
-        if args.memory:
-            seed_collections(client, remote=False)
+        ensure_demo_collections(client, remote=not args.memory)
         pts, report = agentic_retrieve(client, "agent_demo", "qpp dense_variance overlap mcp", tenant_id="t_cloud")
         print("Final top hit:", pts[0].payload["text"] if pts else "none")
         print("Final QPP:", report.to_dict())
+    except Exception as exc:
+        target = ":memory:" if args.memory else resolve_qdrant_url(args.url)
+        print(f"Error running Lab 2 against Qdrant at {target}: {exc}")
+        print("Ensure Qdrant is running, or pass --memory.")
+        raise SystemExit(1) from exc
     finally:
         client.close()
 

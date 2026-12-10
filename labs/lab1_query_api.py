@@ -6,8 +6,21 @@ Docs:
   - Score Boosting: https://qdrant.tech/documentation/concepts/search/#score-boosting
 """
 import argparse
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from qdrant_client import QdrantClient, models
-from qdrant_workshop.fixtures import connect_client, encode_dense, encode_sparse, seed_collections
+from qdrant_workshop.fixtures import (
+    connect_client,
+    encode_dense,
+    encode_sparse,
+    ensure_demo_collections,
+    resolve_qdrant_url,
+)
 
 
 def hybrid_query(
@@ -91,8 +104,7 @@ def main():
 
     client = connect_client(url=args.url, memory=args.memory)
     try:
-        if args.memory:
-            seed_collections(client, remote=False)
+        ensure_demo_collections(client, remote=not args.memory)
         res = hybrid_query(
             client,
             "agent_demo",
@@ -102,6 +114,11 @@ def main():
         )
         for rank, pt in enumerate(res.points, 1):
             print(f"{rank}. id={pt.id} score={pt.score:.4f} | {pt.payload['text']}")
+    except Exception as exc:
+        target = ":memory:" if args.memory else resolve_qdrant_url(args.url)
+        print(f"Error running Lab 1 against Qdrant at {target}: {exc}")
+        print("Ensure Qdrant is running, or pass --memory.")
+        raise SystemExit(1) from exc
     finally:
         client.close()
 

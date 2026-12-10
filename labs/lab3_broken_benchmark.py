@@ -1,5 +1,12 @@
 """Lab 3 (Pair Debugging Exercise): Spot the 6 flaws (# A through # F)."""
+from pathlib import Path
+import sys
 import time
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from qdrant_client import QdrantClient, models
 from qdrant_workshop import ndcg
 from qdrant_workshop.fixtures import encode_dense

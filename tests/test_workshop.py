@@ -1,7 +1,11 @@
 """Offline unit & lab integration tests."""
+import json
+from pathlib import Path
 from types import SimpleNamespace
 import pytest
 from qdrant_client import QdrantClient, models
+
+import qdrant_workshop.cli as cli_mod
 
 from qdrant_workshop import (
     compute_qpp_signals,
@@ -130,3 +134,62 @@ def test_url_resolution_and_cli_version(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         cli_main(["--version"])
     assert exc.value.code == 0
+
+
+def test_cli_end_to_end_check_and_sweep(tmp_path, monkeypatch):
+    mem_client = QdrantClient(":memory:")
+    seed_collections(mem_client, remote=False)
+
+    # Prevent cli_main from closing our shared :memory: client between invocations
+    orig_close = mem_client.close
+    monkeypatch.setattr(mem_client, "close", lambda: None)
+    monkeypatch.setattr(cli_mod, "QdrantClient", lambda *a, **kw: mem_client)
+
+    try:
+        artifacts = Path(__file__).resolve().parent.parent / "labs" / "artifacts"
+        ok_out = tmp_path / "check_ok.json"
+        cli_main([
+            "check",
+            "--url", "http://localhost:6333",
+            "--collection", "agent_demo",
+            "--sparse-name", "bm25",
+            "--request", str(artifacts / "my-request.json"),
+            "--bm25-avg-len", "18.0",
+            "--measured-avg-len", "18.0",
+            "--labeled-query-count", "50",
+            "--output", str(ok_out),
+        ])
+        ok_data = json.loads(ok_out.read_text())
+        assert not any(f["level"] in {"error", "warning"} for f in ok_data["preflight"])
+
+        fail_out = tmp_path / "check_fail.json"
+        with pytest.raises(SystemExit) as exc:
+            cli_main([
+                "check",
+                "--url", "http://localhost:6333",
+                "--collection", "agent_demo_broken",
+                "--sparse-name", "bm25",
+                "--request", str(artifacts / "bad-nested-fusion.json"),
+                "--strict",
+                "--output", str(fail_out),
+            ])
+        assert exc.value.code == 2
+        fail_codes = {f["code"] for f in json.loads(fail_out.read_text())["preflight"]}
+        assert {"idf_missing", "nested_fusion", "undersized_prefetch_limit", "fusion_threshold"} <= fail_codes
+
+        sweep_out = tmp_path / "sweep.json"
+        cli_main([
+            "sweep",
+            "--url", "http://localhost:6333",
+            "--collection", "agent_demo",
+            "--queries", str(artifacts / "dev.json"),
+            "--depths", "5", "10",
+            "--limit", "5",
+            "--output", str(sweep_out),
+        ])
+        sweep_data = json.loads(sweep_out.read_text())
+        assert sweep_data["sweep"]["query_count"] == 3
+        assert len(sweep_data["sweep"]["runs"]) >= 3
+        assert "mean_oracle_ceiling" in sweep_data["sweep"]["runs"][0]
+    finally:
+        orig_close()

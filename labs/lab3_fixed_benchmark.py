@@ -1,11 +1,17 @@
 """Lab 3 (Reference Fix): GREEN readiness, cold/warm p50/p99, split discipline, JSONL output."""
 import json
-import time
 from pathlib import Path
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 import numpy as np
 from qdrant_client import QdrantClient, models
 from qdrant_workshop import ndcg, preflight_hybrid_search
-from qdrant_workshop.fixtures import seed_collections
+from qdrant_workshop.fixtures import build_artifacts, seed_collections
 
 
 def wait_until_green(client: QdrantClient, collection: str) -> None:
@@ -49,6 +55,8 @@ def measure_pass(client: QdrantClient, collection: str, queries: list[dict], dep
 
 def main():
     artifacts = Path(__file__).parent / "artifacts"
+    if not (artifacts / "dev.json").exists() or not (artifacts / "heldout.json").exists():
+        build_artifacts(artifacts)
     dev_q = json.loads((artifacts / "dev.json").read_text())
     held_q = json.loads((artifacts / "heldout.json").read_text())
 
@@ -68,7 +76,7 @@ def main():
         warm = measure_pass(client, "agent_demo", held_q, best_depth)
 
         # Fix F: persist raw per-query rows
-        out_dir = Path("results")
+        out_dir = ROOT / "results"
         out_dir.mkdir(exist_ok=True)
         out_file = out_dir / "lab3_heldout.jsonl"
         out_file.write_text("\n".join(json.dumps(r) for r in warm["rows"]) + "\n")

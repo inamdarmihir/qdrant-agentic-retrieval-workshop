@@ -1,7 +1,13 @@
 """Lab 0: Seed agent_demo, agent_demo_broken, and JSON artifacts in labs/artifacts/."""
 import argparse
 from pathlib import Path
-from qdrant_workshop.fixtures import build_artifacts, connect_client, seed_collections
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from qdrant_workshop.fixtures import build_artifacts, connect_client, resolve_qdrant_url, seed_collections
 
 
 def main():
@@ -18,6 +24,11 @@ def main():
     try:
         seed_collections(client, remote=not args.memory)
         print("Seeded collections: agent_demo (healthy) and agent_demo_broken (missing Modifier.IDF)")
+    except Exception as exc:
+        target = ":memory:" if args.memory else resolve_qdrant_url(args.url)
+        print(f"Error connecting to Qdrant at {target}: {exc}")
+        print("Start Docker (`docker run -d --name qdrant-lab -p 6333:6333 qdrant/qdrant:latest`), set QDRANT_URL/QDRANT_API_KEY, or pass --memory.")
+        raise SystemExit(1) from exc
     finally:
         client.close()
 

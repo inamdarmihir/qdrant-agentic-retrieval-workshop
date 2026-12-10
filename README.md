@@ -86,6 +86,11 @@ python labs/lab0_seed.py            # uses $QDRANT_URL or http://localhost:6333
 # or: python labs/lab0_seed.py --memory
 ```
 
+> **Quick notes:**
+> - **Docker not running?** Pass `--memory` to `lab0_seed.py`, `lab1_query_api.py`, and `lab2_qpp_agent_loop.py` (they auto-seed in memory if needed).
+> - **Windows PowerShell?** Set env vars with `$env:QDRANT_URL="http://localhost:6333"`.
+> - **`qdrant-preflight` CLI:** Always targets a running Qdrant server (`Docker` or `Qdrant Cloud`), not `--memory`.
+
 Expected output:
 
 ```text
@@ -104,7 +109,7 @@ This creates:
 
 ### Lab 1 — Ground Your Coding Agent & Run `query_points()`
 
-1. Install Qdrant's live Advisor skill (`skills.qdrant.tech`) or query Qdrant's entry points before letting an agent write Qdrant code:
+1. Install Qdrant's live Advisor skill (`skills.qdrant.tech`, optional, requires Node.js) or query Qdrant's entry points before letting an agent write Qdrant code:
    ```bash
    npx skills add qdrant/skills/meta/qdrant-advisor
    curl -s https://qdrant.tech/llms.txt | head -n 25
@@ -136,6 +141,7 @@ This creates:
      --labeled-query-count 50 \
      --output results/check_ok.json
    ```
+   Expected exit code: `0` (all `info`, zero warnings or errors).
 2. Run against `agent_demo_broken` with `bad-nested-fusion.json` and `--strict` to verify non-zero failure (`exit 2`):
    ```bash
    qdrant-preflight check \

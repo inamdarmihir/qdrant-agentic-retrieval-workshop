@@ -53,6 +53,13 @@ def connect_client(url: str | None = None, memory: bool = False) -> QdrantClient
     )
 
 
+def ensure_demo_collections(client: QdrantClient, remote: bool) -> None:
+    """Seed agent_demo collections automatically if missing."""
+    if not client.collection_exists("agent_demo"):
+        print("Collection 'agent_demo' not found; seeding demo collections...")
+        seed_collections(client, remote=remote)
+
+
 def encode_dense(text: str) -> list[float]:
     words = {w.strip(".,():").lower() for w in text.split()}
     vec = [0.05] * DENSE_DIM
