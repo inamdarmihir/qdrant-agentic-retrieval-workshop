@@ -337,3 +337,30 @@ def test_cli_memory_offline_demo_mode(tmp_path):
 
     # Omitting --output prints JSON to stdout and exits 0 cleanly
     cli_main(["check", "--memory", "--collection", "agent_demo"])
+
+
+def test_starter_skills_follow_agentskills_spec():
+    root = Path(__file__).resolve().parent.parent
+    skill_dirs = [
+        root / ".agents" / "skills" / "my-qdrant-search-check",
+        root / ".claude" / "skills" / "my-qdrant-search-check",
+        root / ".claude" / "skills" / "qdrant-preflight-audit",
+    ]
+    for sdir in skill_dirs:
+        skill_md = sdir / "SKILL.md"
+        assert skill_md.exists(), f"Missing {skill_md}"
+        lines = skill_md.read_text().splitlines()
+        assert lines[0].strip() == "---" and "---" in lines[1:], f"Missing YAML frontmatter in {skill_md}"
+        end_idx = lines[1:].index("---") + 1
+        fm = dict(
+            line.split(":", 1)
+            for line in lines[1:end_idx]
+            if ":" in line and not line.startswith(" ")
+        )
+        assert fm.get("name", "").strip() == sdir.name
+        desc = fm.get("description", "").strip()
+        assert 10 <= len(desc) <= 1024
+        assert len(lines) < 500
+    assert (root / ".agents" / "skills" / "my-qdrant-search-check" / "agents" / "openai.yaml").exists()
+    assert (root / ".agents" / "skills" / "my-qdrant-search-check" / "scripts" / "verify_search.py").exists()
+    assert (root / ".claude" / "skills" / "my-qdrant-search-check" / "references" / "CHECK_RULES.md").exists()

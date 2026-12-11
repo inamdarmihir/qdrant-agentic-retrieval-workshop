@@ -1,0 +1,7 @@
+interface:
+  display_name: "Qdrant Search Check"
+  short_description: "Verify Qdrant hybrid search, Modifier.IDF, and tenant filters"
+  default_prompt: "Use $my-qdrant-search-check to verify our Qdrant retrieval changes."
+
+policy:
+  allow_implicit_invocation: true

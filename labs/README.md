@@ -7,7 +7,7 @@ Everything works **100% offline with `--memory`** (no Docker, GPU, or LLM API ke
 
 ```bash
 python labs/lab0_seed.py --memory   # seeds agent_demo (healthy) + agent_demo_broken
-pytest -q                           # expected: 8 passed
+pytest -q                           # expected: 9 passed
 ```
 
 ## Part 1 — Ground Your Agent & Run Before/After (`lab1`)
@@ -47,9 +47,13 @@ python -m qdrant_workshop.cli check --memory \
 ## Part 3 — Build & Test Your Own `SKILL.md` (5 Min)
 
 - Universal skill (`agentskills.io` — Codex, Cursor, Copilot, OpenCode, Gemini CLI, Antigravity):
-  [`.agents/skills/my-qdrant-search-check/SKILL.md`](../.agents/skills/my-qdrant-search-check/SKILL.md)
-- Claude Code skill:
-  [`.claude/skills/my-qdrant-search-check/SKILL.md`](../.claude/skills/my-qdrant-search-check/SKILL.md)
+  [`.agents/skills/my-qdrant-search-check/SKILL.md`](../.agents/skills/my-qdrant-search-check/SKILL.md) (`scripts/verify_search.py`, `references/CHECK_RULES.md`, `agents/openai.yaml`)
+- Claude Code skills:
+  [`.claude/skills/my-qdrant-search-check/SKILL.md`](../.claude/skills/my-qdrant-search-check/SKILL.md) and forked audit [`.claude/skills/qdrant-preflight-audit/SKILL.md`](../.claude/skills/qdrant-preflight-audit/SKILL.md)
+- Run the deterministic skill script directly:
+  ```bash
+  python .agents/skills/my-qdrant-search-check/scripts/verify_search.py
+  ```
 - 3-minute With-vs.-Without checklist: [`labs/SKILL_EXERCISE.md`](SKILL_EXERCISE.md)
 
 ## Bonus Deep Dives (Optional Take-Home)

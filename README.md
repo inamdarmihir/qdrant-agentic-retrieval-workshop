@@ -303,13 +303,14 @@ Open this repository in **Claude Code**, **OpenAI Codex**, **Cursor**, **VS Code
 | Path | Contents |
 | --- | --- |
 | `AGENTS.md` / `CLAUDE.md` | Agent specifications referencing `qdrant-advisor`, Query API, and eval rules |
+| `.agents/skills/` / `.claude/skills/` | Portable starter skills (`SKILL.md`, `scripts/`, `references/`, `agents/openai.yaml`) + forked audit skill |
 | `.mcp.json` / `.cursor/` / `.codex/` / `.vscode/` | Pre-wired Qdrant Docs & Cloud MCP servers + VS Code/Cursor `pytest` settings |
 | `qdrant_workshop/preflight.py` | Collection health, IDF, filter index, and `QueryRequest` AST checks |
 | `qdrant_workshop/qpp.py` | Deterministic Query Performance Prediction (`compute_qpp_signals`) |
 | `qdrant_workshop/evals.py` | `ndcg`, `oracle_ceiling`, `paired_interval`, `run_sweep`, query validation |
 | `qdrant_workshop/fixtures.py` | Deterministic encoder and collection seeding helpers for the labs |
 | `qdrant_workshop/cli.py` | `qdrant-preflight` CLI entrypoint (`check`, `sweep`, `--strict`) |
-| `labs/` | Runnable Lab 0–3 scripts and JSON artifacts |
+| `labs/` | Runnable Lab 0–3 scripts, `SKILL_EXERCISE.md`, and JSON artifacts |
 | `docs/` | Reference documentation for checks, architecture, benchmarks, MCP, and CI |
 | `tests/test_workshop.py` | Offline unit and lab integration tests |
 
