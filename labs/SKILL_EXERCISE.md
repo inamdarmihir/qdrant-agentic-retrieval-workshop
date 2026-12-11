@@ -1,9 +1,10 @@
 # Part 3 Exercise: Build & Validate Your Own `SKILL.md` (5 Minutes)
 
-Inspired by **Uber's Agent Skills Playbook** and **`github.com/qdrant/skills`**.
+Combines best practices from **`agentskills.io`**, **Anthropic (`anthropics/skills` & `skill-creator`)**, **OpenAI Codex (`developers.openai.com/codex/skills`)**, **Uber Engineering**, and **`github.com/qdrant/skills`**.
 
 ## 1. Open the Starter Template
-Open [`.cursor/skills/my-qdrant-search-check/SKILL.md`](../.cursor/skills/my-qdrant-search-check/SKILL.md) (or copy it to `~/.claude/skills/` / `~/.codex/skills/`).
+- **Codex CLI/IDE, Cursor, VS Code Copilot, OpenCode, Gemini CLI, Antigravity:** [`.agents/skills/my-qdrant-search-check/SKILL.md`](../.agents/skills/my-qdrant-search-check/SKILL.md)
+- **Claude Code:** [`.claude/skills/my-qdrant-search-check/SKILL.md`](../.claude/skills/my-qdrant-search-check/SKILL.md)
 
 ## 2. Pick One Real "Papercut" From Your Work
 Choose a mistake your AI coding agent has made at least twice recently, for example:
@@ -11,11 +12,17 @@ Choose a mistake your AI coding agent has made at least twice recently, for exam
 - Calling deprecated `client.search()` instead of `client.query_points()`
 - Forgetting to run `pytest -q` or `qdrant-preflight` before finishing
 
-Keep the file **under 500 lines**, include **1 concrete verification command**, and add an **Error Recovery table** (never write *"try again"*).
+Keep these rules in mind:
+1. **Write a crisp 3rd-person `description` ("what + when"):** LLMs tend to *under-trigger* skills — include exact trigger scenarios while staying concise (Claude caps `description + when_to_use` at `1,536` chars; Codex budgets `2%` / `8,000` chars for the entire skill catalog).
+2. **Keep `SKILL.md` < 500 lines:** Move extra docs into `references/` and deterministic commands into `scripts/` (keep file references one level deep).
+3. **Add an Error Recovery table:** Never write *"try again"* — map common failures to concrete fixes.
+4. **Optional Pro Controls:**
+   - Risky workflows (e.g., `/deploy`): add `disable-model-invocation: true` (Claude Code) or `policy.allow_implicit_invocation: false` in `agents/openai.yaml` (Codex).
+   - Noisy multi-step checks: add `context: fork` (Claude Code) so logs stay out of your main chat.
 
 ## 3. Run a 3-Minute "With vs. Without" Check
-Test **5 real prompts** with your skill **OFF** vs. **ON**:
-1. Did the agent make fewer tool/API errors?
-2. Did it finish in fewer turns?
-3. Did `pytest -q` and `qdrant-preflight check --strict` pass on the first try?
-4. **Ablation:** Delete any line the model already gets right without help — shorter skills beat bloated prompts!
+1. Validate syntax if `skills-ref` is installed: `skills-ref validate .agents/skills/my-qdrant-search-check`
+2. Test **5 real prompts + 2 near-misses** (prompts that should *not* trigger) with your skill **OFF** vs. **ON**.
+3. Check whether tool errors dropped, turns dropped, and `pytest -q` / preflight passed on the first try.
+4. **Ablation:** Delete any line the model already gets right without help!
+5. *(Optional)* Use Anthropic's `skill-creator` (`npx skills add anthropics/skills --skill skill-creator`) for parallel A/B runs + `eval-viewer`, or explore `github.com/qdrant/skills/tree/main/evals`.

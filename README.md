@@ -48,7 +48,7 @@ Retrieval bugs rarely throw HTTP 500s—they quietly return 10 plausible wrong c
 1. **Live Qdrant Skill Grounding (`qdrant-advisor` + `AGENTS.md`)** — Progressive skill loading (`npx skills add qdrant/skills/meta/qdrant-advisor`) plus multi-IDE guardrails ([`AGENTS.md`](AGENTS.md), [`.cursor/rules/qdrant.mdc`](.cursor/rules/qdrant.mdc), [`.mcp.json`](.mcp.json)).
 2. **Before vs. After Hybrid Query (`lab1_query_api.py`)** — See how skill-grounded `client.query_points()` + `Prefetch` + `Modifier.IDF` + root `FusionQuery(DBSF)` puts exact domain terms back at Rank #1 ([`labs/lab1_query_api.py`](labs/lab1_query_api.py)).
 3. **1-Second Sanity Gate (`qdrant-preflight`)** — Read-only verification (`exit 2` on broken vs. `exit 0` on healthy) so skills are backed by deterministic checks ([`qdrant_workshop/preflight.py`](qdrant_workshop/preflight.py), [`.github/workflows/preflight-gate.yml`](.github/workflows/preflight-gate.yml)).
-4. **Build & Test Your Own `SKILL.md`** — Starter 4-part skill template ([`.cursor/skills/my-qdrant-search-check/SKILL.md`](.cursor/skills/my-qdrant-search-check/SKILL.md)) + 5-minute With-vs.-Without exercise ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)), plus deeper QPP & benchmark labs (`lab2`, `lab3`).
+4. **Build & Test Your Own `SKILL.md`** — Starter skill templates under both [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (Codex, Cursor, Copilot, Gemini CLI, Antigravity) and [`.claude/skills/`](.claude/skills/my-qdrant-search-check/SKILL.md) (Claude Code) + 5-minute With-vs.-Without exercise ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)), plus deeper QPP & benchmark labs (`lab2`, `lab3`).
 
 ### 45-Minute Workshop Walkthrough
 
@@ -57,7 +57,7 @@ Retrieval bugs rarely throw HTTP 500s—they quietly return 10 plausible wrong c
 | **Setup (1 min)** | Seed healthy vs. broken collections | [`labs/lab0_seed.py`](labs/lab0_seed.py) | `agent_demo` (`Modifier.IDF`) vs. `agent_demo_broken` (`Modifier.NONE`) |
 | **Part 1 (Lab 1)** | Ground IDE + Before vs. After | `npx skills add qdrant/skills/meta/qdrant-advisor` + [`labs/lab1_query_api.py`](labs/lab1_query_api.py) | Live symptom-driven guidance + working `query_points()` hybrid search |
 | **Part 2 (Verify)** | Pair skills with a 1-sec gate | `python -m qdrant_workshop.cli check --memory ...` | Automatic `exit 2` vs. `exit 0` verification on every change |
-| **Part 3 (Build)** | Write & A/B-test your own skill | [`.cursor/skills/my-qdrant-search-check/SKILL.md`](.cursor/skills/my-qdrant-search-check/SKILL.md) + [`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md) | Reusable `SKILL.md` template tested With vs. Without |
+| **Part 3 (Build)** | Write & A/B-test your own skill | [`.agents/skills/my-qdrant-search-check/SKILL.md`](.agents/skills/my-qdrant-search-check/SKILL.md) · [`.claude/skills/my-qdrant-search-check/SKILL.md`](.claude/skills/my-qdrant-search-check/SKILL.md) | Reusable `SKILL.md` template tested With vs. Without ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)) |
 | **Bonus Deep Dives** | QPP retry loop & benchmark audit | [`labs/lab2_qpp_agent_loop.py`](labs/lab2_qpp_agent_loop.py) · [`labs/lab3_fixed_benchmark.py`](labs/lab3_fixed_benchmark.py) | Self-correcting QPP loop + `# A`–`# F` benchmark discipline |
 
 ---
@@ -249,28 +249,29 @@ if qpp.weak_retrieval:
 
 ---
 
-## Using This Repo in Your Coding IDE
+## Using This Repo & Skills in Your Coding IDE
 
-Open this repository in **VS Code**, **Cursor**, **Claude Code**, **Antigravity**, or **Codex** to get live Qdrant grounding and test runner integration out of the box:
+Open this repository in **Claude Code**, **OpenAI Codex**, **Cursor**, **VS Code / Copilot**, or **Antigravity** to get both repo-level rules and portable [`agentskills.io`](https://agentskills.io/) skills out of the box:
 
-| IDE / Tool | Auto-Loaded Files | What You Get Automatically |
+| IDE / Tool | Skill Paths | Auto-Loaded Configs & Invocation |
 | --- | --- | --- |
-| **Claude Code** | [`CLAUDE.md`](CLAUDE.md) + [`.mcp.json`](.mcp.json) | Inlines [`AGENTS.md`](AGENTS.md) rules + connects `qdrant-docs` and `qdrant-cloud` MCP servers (approve on first launch) |
-| **Codex CLI** | [`AGENTS.md`](AGENTS.md) + [`.codex/config.toml`](.codex/config.toml) | Enforces Query API & eval rules + configures `qdrant-docs` and `qdrant-cloud` MCP servers |
-| **Cursor** | [`AGENTS.md`](AGENTS.md) + [`.cursor/rules/qdrant.mdc`](.cursor/rules/qdrant.mdc) + [`.cursor/mcp.json`](.cursor/mcp.json) + [`.vscode/settings.json`](.vscode/settings.json) | Always-on grounded rules + Cursor project MCP servers + `pytest` Test Explorer |
-| **Antigravity** | [`AGENTS.md`](AGENTS.md) | Grounded `query_points()` API, multitenancy, and benchmark rules (add `qdrant-docs`/`qdrant-cloud` to `mcp_config.json` per [`docs/MCP_AND_CI_SETUP.md`](docs/MCP_AND_CI_SETUP.md)) |
-| **VS Code / GitHub Copilot** | [`.github/copilot-instructions.md`](.github/copilot-instructions.md) + [`.vscode/settings.json`](.vscode/settings.json) + [`.vscode/mcp.json`](.vscode/mcp.json) + [`AGENTS.md`](AGENTS.md) | Always-on Copilot instructions, `.venv` Python interpreter, `pytest` Test Explorer discovery, and Qdrant MCP servers |
+| **Claude Code** | [`.claude/skills/`](.claude/skills/my-qdrant-search-check/SKILL.md) (`~/.claude/skills/`) | [`CLAUDE.md`](CLAUDE.md) + [`.mcp.json`](.mcp.json) · invoke `/skill-name` or `/plugin install qdrant-advisor@qdrant` |
+| **OpenAI Codex CLI / IDE** | [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (`$HOME/.agents/skills/`) | [`AGENTS.md`](AGENTS.md) + [`.codex/config.toml`](.codex/config.toml) · invoke `$skill-name` or `/skills`; install via `$skill-installer` |
+| **Cursor** | [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (`.cursor/skills/`) | [`AGENTS.md`](AGENTS.md) + [`.cursor/rules/qdrant.mdc`](.cursor/rules/qdrant.mdc) + [`.cursor/mcp.json`](.cursor/mcp.json) |
+| **VS Code / GitHub Copilot** | [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (`.github/skills/`) | [`.github/copilot-instructions.md`](.github/copilot-instructions.md) + [`.vscode/settings.json`](.vscode/settings.json) + [`.vscode/mcp.json`](.vscode/mcp.json) |
+| **Antigravity / Gemini CLI** | [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (`.gemini/skills/`) | [`AGENTS.md`](AGENTS.md) (plus `qdrant-docs`/`qdrant-cloud` in `mcp_config.json` per [`docs/MCP_AND_CI_SETUP.md`](docs/MCP_AND_CI_SETUP.md)) |
 
-### Quick IDE & CLI Setup (2 Minutes)
+### Quick Skill & CLI Setup (2 Minutes)
 
 1. Create and select `.venv` (`python3 -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"`). In VS Code/Cursor, pick `.venv/bin/python` via **Python: Select Interpreter** (preconfigured in [`.vscode/settings.json`](.vscode/settings.json)).
 2. Verify your CLI & agent setup in one command:
    - Offline tests: `pytest -q`
    - Claude Code: run `claude` in the repo root (`/mcp` shows `qdrant-docs` and `qdrant-cloud`)
    - Codex CLI: run `codex mcp list` and `codex` in the repo root (approve project config if prompted)
-3. *(Optional)* Install Qdrant's live Advisor skill so your agent pulls symptom-driven Qdrant guidance before writing code:
+3. Install official skills across any tool with one command (`npx skills` by Vercel):
    ```bash
    npx skills add qdrant/skills/meta/qdrant-advisor
+   npx skills add anthropics/skills --skill skill-creator
    ```
 
 ### Example Prompts to Leverage This Repo in Your IDE
@@ -318,5 +319,6 @@ Open this repository in **VS Code**, **Cursor**, **Claude Code**, **Antigravity*
 
 - The `labs/` scripts use small, deterministic 8-dimensional vectors so the workshop runs reliably without downloads or GPU access.
 - For full BEIR SciFact benchmarking (`5,183` abstracts, `sentence-transformers/all-MiniLM-L6-v2` + `Qdrant/bm25`, `150/150` dev/held-out split, and committed CSV/metadata), see [`inamdarmihir/qdrant-hybrid-preflight`](https://github.com/inamdarmihir/qdrant-hybrid-preflight).
+- Ecosystem references: [Agent Skills Spec (`agentskills.io`)](https://agentskills.io/) · [Qdrant Skills](https://github.com/qdrant/skills) · [Anthropic Skills](https://github.com/anthropics/skills) · [OpenAI Codex Skills](https://developers.openai.com/codex/skills) · [Uber Agent Skills Blog](https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/).
 - Qdrant resources: [Documentation](https://qdrant.tech/documentation/) · [Frameworks](https://qdrant.tech/documentation/frameworks/) · [Agentic Benchmarking](https://qdrant.tech/blog/agentic-benchmarking/) · [Qdrant 1.20 Performance](https://qdrant.tech/blog/qdrant-1.20-performance/).
 - License: [MIT](LICENSE).

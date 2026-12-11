@@ -13,10 +13,13 @@ pytest -q                           # expected: 8 passed
 ## Part 1 — Ground Your Agent & Run Before/After (`lab1`)
 
 ```bash
-# Install Qdrant's progressive live Advisor skill (optional, requires Node.js)
+# Install Qdrant's progressive live Advisor skill across Claude / Codex / Cursor:
 npx skills add qdrant/skills/meta/qdrant-advisor
 
-# Or inspect what the Advisor fetches live:
+# Or install Anthropic's official skill-creator:
+npx skills add anthropics/skills --skill skill-creator
+
+# Inspect what qdrant-advisor fetches live:
 curl "https://skills.qdrant.tech/search?query=hybrid+idf"
 curl -s https://qdrant.tech/llms.txt | head -n 25
 
@@ -30,24 +33,24 @@ python labs/lab1_query_api.py --memory
 # Misconfigured setup (missing Modifier.IDF + nested fusion) -> exit 2
 python -m qdrant_workshop.cli check --memory \
   --collection agent_demo_broken \
-  --sparse-name bm25 \
   --request labs/artifacts/bad-nested-fusion.json \
-  --strict --output results/check_fail.json
+  --strict
 
 # Skill-fixed setup -> exit 0
 python -m qdrant_workshop.cli check --memory \
   --collection agent_demo \
-  --sparse-name bm25 \
-  --request labs/artifacts/my-request.json \
-  --bm25-avg-len 18.0 --measured-avg-len 18.0 \
-  --labeled-query-count 50 \
-  --strict --output results/check_ok.json
+  --request labs/artifacts/my-request.json
 ```
+
+*(Pass `--output results/check.json` anytime to save a JSON report alongside stdout.)*
 
 ## Part 3 — Build & Test Your Own `SKILL.md` (5 Min)
 
-- Edit the starter template: [`.cursor/skills/my-qdrant-search-check/SKILL.md`](../.cursor/skills/my-qdrant-search-check/SKILL.md)
-- Follow the 3-minute With-vs.-Without check in [`labs/SKILL_EXERCISE.md`](SKILL_EXERCISE.md)
+- Universal skill (`agentskills.io` — Codex, Cursor, Copilot, OpenCode, Gemini CLI, Antigravity):
+  [`.agents/skills/my-qdrant-search-check/SKILL.md`](../.agents/skills/my-qdrant-search-check/SKILL.md)
+- Claude Code skill:
+  [`.claude/skills/my-qdrant-search-check/SKILL.md`](../.claude/skills/my-qdrant-search-check/SKILL.md)
+- 3-minute With-vs.-Without checklist: [`labs/SKILL_EXERCISE.md`](SKILL_EXERCISE.md)
 
 ## Bonus Deep Dives (Optional Take-Home)
 
