@@ -37,7 +37,7 @@ def main(argv=None):
         action="store_true",
         help="Treat warning findings (e.g. nested_fusion, unindexed_filter_field) as exit code 2",
     )
-    p.add_argument("--output", required=True)
+    p.add_argument("--output", default=None, help="Optional JSON report path (prints to stdout if omitted)")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = p.parse_args(argv)
 
@@ -83,9 +83,10 @@ def main(argv=None):
                 args.ks,
                 limit=args.limit,
             )
-        out_path = Path(args.output)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(json.dumps(report, indent=2) + "\n")
+        if args.output:
+            out_path = Path(args.output)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(json.dumps(report, indent=2) + "\n")
     except SystemExit:
         raise
     except Exception as exc:

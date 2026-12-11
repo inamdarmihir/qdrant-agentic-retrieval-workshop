@@ -1,9 +1,9 @@
 """Lab 1: Multi-stage Qdrant Query API (ACORN + per-tenant IDF + DBSF + FormulaQuery).
 
 Docs:
-  - Hybrid Queries: https://qdrant.tech/documentation/concepts/hybrid-queries/
-  - Multitenancy:   https://qdrant.tech/documentation/guides/multiple-partitions/
-  - Score Boosting: https://qdrant.tech/documentation/concepts/search/#score-boosting
+  - Hybrid Queries: https://qdrant.tech/documentation/search/hybrid-queries/
+  - Multitenancy:   https://qdrant.tech/documentation/manage-data/multitenancy/
+  - Score Boosting: https://qdrant.tech/documentation/search/search-relevance/#score-boosting
 """
 import argparse
 from pathlib import Path

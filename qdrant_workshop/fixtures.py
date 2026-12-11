@@ -150,7 +150,12 @@ def seed_collections(client: QdrantClient, remote: bool) -> None:
         models.PointStruct(
             id=int(pid),
             vector={"dense": encode_dense(txt), "bm25": models.SparseVector(**encode_sparse(txt))},
-            payload={"tenant_id": tenant, "age_days": int(pid), "text": txt},
+            payload={
+                "tenant_id": tenant,
+                "category": "retrieval" if int(pid) in {1, 2, 3, 6, 7, 8} else "scale",
+                "age_days": int(pid),
+                "text": txt,
+            },
         )
         for pid, tenant, txt in DOCS
     ]
@@ -167,5 +172,10 @@ def seed_collections(client: QdrantClient, remote: bool) -> None:
                 collection_name=name,
                 field_name="tenant_id",
                 field_schema=models.KeywordIndexParams(type=models.KeywordIndexType.KEYWORD, is_tenant=True),
+            )
+            client.create_payload_index(
+                collection_name=name,
+                field_name="category",
+                field_schema=models.PayloadSchemaType.KEYWORD,
             )
         client.upsert(collection_name=name, points=points, wait=True)

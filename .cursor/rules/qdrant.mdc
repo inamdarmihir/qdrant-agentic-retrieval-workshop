@@ -1,0 +1,12 @@
+---
+description: Qdrant Agentic Retrieval Engineering Contract (Query API, IDF, Multitenancy, Eval Discipline)
+alwaysApply: true
+---
+
+Follow `AGENTS.md` whenever modifying or benchmarking Qdrant retrieval code:
+
+1. Ground APIs in live Qdrant docs/skills (`qdrant-docs` MCP or `https://qdrant.tech/llms.txt`) and cite canonical doc URLs next to non-trivial `qdrant_client` calls.
+2. Use `client.query_points()` with `models.Prefetch(...)` (limit 2x–10x outer `limit`) and root `models.FusionQuery(...)`—never `client.search()`.
+3. Set `models.Modifier.IDF` on unweighted BM25 sparse vectors and pass `models.IdfCorpusParams(corpus=tenant_filter)` on tenant-filtered sparse searches (`v1.19+`).
+4. Never drop `tenant_id` filters in fallback retries; only widen depth or relax optional non-security filters.
+5. Wait for `models.CollectionStatus.GREEN`, separate cold/warm `p50`/`p99` + server time, tune only on `dev.json`, score `heldout.json` once, and validate with `qdrant-preflight check --strict` and `pytest -q`.

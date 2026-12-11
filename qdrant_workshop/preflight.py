@@ -29,13 +29,20 @@ def _extract_filter_keys(flt):
             key = getattr(item, "key", None)
             if key:
                 keys.add(key)
-            if hasattr(item, "must") or hasattr(item, "should") or hasattr(item, "must_not"):
+            if hasattr(item, "must") or hasattr(item, "should") or hasattr(item, "must_not") or hasattr(item, "min_should"):
                 keys |= _extract_filter_keys(item)
             nested = getattr(item, "nested", None)
             if nested is not None and getattr(nested, "filter", None) is not None:
                 prefix = getattr(nested, "key", "")
                 for sub_key in _extract_filter_keys(nested.filter):
                     keys.add(f"{prefix}.{sub_key}" if prefix else sub_key)
+    min_should = getattr(flt, "min_should", None)
+    for item in getattr(min_should, "conditions", None) or []:
+        key = getattr(item, "key", None)
+        if key:
+            keys.add(key)
+        if hasattr(item, "must") or hasattr(item, "should") or hasattr(item, "must_not") or hasattr(item, "min_should"):
+            keys |= _extract_filter_keys(item)
     return keys
 
 
@@ -135,23 +142,62 @@ def preflight_hybrid_search(
         add("query_unverified", "warning", "No request supplied; fusion placement, thresholds, and filters are unverified.")
     else:
         payload_schema = getattr(info, "payload_schema", None) or {}
+        vectors_cfg = getattr(info.config.params, "vectors", None)
+        dense_dims = {}
+        if isinstance(vectors_cfg, dict):
+            dense_dims = {name: cfg.size for name, cfg in vectors_cfg.items() if hasattr(cfg, "size")}
+        elif vectors_cfg is not None and hasattr(vectors_cfg, "size"):
+            dense_dims = {None: vectors_cfg.size}
+        known_vectors = set(dense_dims.keys()) | set(sparse.keys())
         filter_keys = set()
 
-        def walk(node, path, depth):
+        def _extract_dense_vec(q):
+            if isinstance(q, list) and q and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in q):
+                return q
+            if isinstance(q, models.NearestQuery) and isinstance(getattr(q, "nearest", None), list):
+                vec = q.nearest
+                if vec and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in vec):
+                    return vec
+            return None
+
+        def walk(node, path, depth, parent_query=None):
             query = getattr(node, "query", None)
             fused = isinstance(query, (models.FusionQuery, models.RrfQuery))
             if fused and depth:
-                add(
-                    "nested_fusion",
-                    "warning",
-                    f"{path}.query fuses inside prefetch; on a sharded server this runs per shard.",
-                )
+                if depth == 1 and isinstance(parent_query, models.FormulaQuery):
+                    add(
+                        "rescore_nested_fusion",
+                        "info",
+                        f"{path}.query fuses candidates before root FormulaQuery rescoring; on a sharded server, prefetch fusion runs per shard.",
+                    )
+                else:
+                    add(
+                        "nested_fusion",
+                        "warning",
+                        f"{path}.query fuses inside prefetch; on a sharded server this runs per shard.",
+                    )
             if fused and getattr(node, "score_threshold", None) is not None:
                 add(
                     "fusion_threshold",
                     "warning",
                     f"{path}.score_threshold applies to fused scores, not dense similarity; validate on labels.",
                 )
+            node_using = getattr(node, "using", None)
+            if node_using is not None and known_vectors and node_using not in known_vectors:
+                add(
+                    "unknown_vector_name",
+                    "error",
+                    f"{path}.using={node_using!r} does not exist in collection {collection_name!r}.",
+                )
+            dense_vec = _extract_dense_vec(query)
+            if dense_vec is not None and node_using in dense_dims:
+                expected_dim = dense_dims[node_using]
+                if len(dense_vec) != expected_dim:
+                    add(
+                        "dense_dim_mismatch",
+                        "error",
+                        f"{path}.query dense vector has dim={len(dense_vec)}, expected {expected_dim} for {node_using or 'default'!r}.",
+                    )
             flt = getattr(node, "filter", None)
             if flt is not None:
                 filter_keys.update(_extract_filter_keys(flt))
@@ -159,14 +205,15 @@ def preflight_hybrid_search(
             if not isinstance(children, list):
                 children = [children]
             outer_limit = getattr(node, "limit", None)
+            effective_outer = outer_limit if outer_limit is not None else 10
             for index, child in enumerate(children):
-                if fused and outer_limit is not None:
+                if fused:
                     child_limit = getattr(child, "limit", None)
-                    if child_limit is not None and child_limit <= outer_limit:
+                    if child_limit is not None and child_limit < effective_outer * 2:
                         add(
                             "undersized_prefetch_limit",
                             "warning",
-                            f"{path}.prefetch[{index}].limit ({child_limit}) <= outer limit ({outer_limit}); fusion needs 2x-10x surplus candidates.",
+                            f"{path}.prefetch[{index}].limit ({child_limit}) < 2x outer limit ({effective_outer}); fusion needs 2x-10x surplus candidates.",
                         )
                 child_using = getattr(child, "using", None)
                 child_filter = getattr(child, "filter", None)
@@ -178,7 +225,7 @@ def preflight_hybrid_search(
                             "warning",
                             f"{path}.prefetch[{index}] filters sparse vector {sparse_vector_name!r} without params.idf=IdfCorpusParams(...); IDF defaults to shard-wide.",
                         )
-                walk(child, f"{path}.prefetch[{index}]", depth + 1)
+                walk(child, f"{path}.prefetch[{index}]", depth + 1, parent_query=query)
 
         walk(query_request, "request", 0)
         is_local = type(getattr(client, "_client", None)).__name__ == "QdrantLocal"

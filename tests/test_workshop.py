@@ -102,13 +102,93 @@ def test_preflight_unindexed_filter_remote_vs_local(client):
 
 def test_qpp_and_agent_loop_self_correction(client):
     seed_collections(client, remote=False)
-    pts, report = agentic_retrieve(client, "agent_demo", "qpp dense_variance overlap mcp", tenant_id="t_cloud")
+    pts, report = agentic_retrieve(
+        client, "agent_demo", "rare keyword Modifier.IDF hybrid ranking", tenant_id="t_cloud", category="scale"
+    )
     assert pts and not report.weak_retrieval
+    assert all(p.payload["tenant_id"] == "t_cloud" for p in pts)
 
     res = hybrid_query(client, "agent_demo", "Modifier.IDF hybrid ranking", tenant_id="t_cloud")
     assert len(res.points) > 0
     res_boost = hybrid_query(client, "agent_demo", "Modifier.IDF hybrid ranking", tenant_id="t_cloud", boost_recency=True)
     assert len(res_boost.points) > 0
+
+
+def test_preflight_formula_rescore_and_vector_validation(client):
+    seed_collections(client, remote=False)
+    formula_req = models.QueryRequest(
+        prefetch=[
+            models.Prefetch(
+                prefetch=[
+                    models.Prefetch(query=[0.1] * 8, using="dense", limit=20),
+                    models.Prefetch(query=models.SparseVector(indices=[1], values=[1.0]), using="bm25", limit=20),
+                ],
+                query=models.FusionQuery(fusion=models.Fusion.DBSF),
+                limit=10,
+            )
+        ],
+        query=models.FormulaQuery(
+            formula=models.SumExpression(sum=["$score", 0.1]),
+        ),
+        limit=5,
+    )
+    res_formula = preflight_hybrid_search(
+        client,
+        "agent_demo",
+        "bm25",
+        query_request=formula_req,
+        bm25_avg_len=18.0,
+        measured_avg_len=18.0,
+        labeled_query_count=50,
+    )
+    assert "rescore_nested_fusion" in codes(res_formula)
+    assert not any(f.level in {"error", "warning"} for f in res_formula)
+
+    bad_vec_req = models.QueryRequest(
+        prefetch=[
+            models.Prefetch(query=[0.1] * 4, using="dense", limit=20),
+            models.Prefetch(query=[0.1] * 8, using="missing_vec", limit=20),
+        ],
+        query=models.FusionQuery(fusion=models.Fusion.DBSF),
+        limit=10,
+    )
+    res_bad = preflight_hybrid_search(client, "agent_demo", "bm25", query_request=bad_vec_req)
+    assert {"dense_dim_mismatch", "unknown_vector_name"} <= codes(res_bad)
+
+    under_2x_req = models.QueryRequest(
+        prefetch=[models.Prefetch(query=[0.1] * 8, using="dense", limit=15)],
+        query=models.FusionQuery(fusion=models.Fusion.DBSF),
+        limit=10,
+    )
+    assert "undersized_prefetch_limit" in codes(
+        preflight_hybrid_search(client, "agent_demo", "bm25", query_request=under_2x_req)
+    )
+
+    min_should_req = models.QueryRequest(
+        query=[0.1] * 8,
+        using="dense",
+        filter=models.Filter(
+            min_should=models.MinShould(
+                conditions=[models.FieldCondition(key="unindexed_col", match=models.MatchValue(value="x"))],
+                min_count=1,
+            )
+        ),
+        limit=5,
+    )
+    fake_info = SimpleNamespace(
+        status=models.CollectionStatus.GREEN,
+        config=SimpleNamespace(
+            params=SimpleNamespace(
+                vectors={"dense": models.VectorParams(size=8, distance=models.Distance.COSINE)},
+                sparse_vectors={"bm25": models.SparseVectorParams(modifier=models.Modifier.IDF)},
+            )
+        ),
+        payload_schema={},
+    )
+    fake_client = SimpleNamespace(_client=object(), get_collection=lambda _name: fake_info)
+    assert "unindexed_filter_field" in codes(
+        preflight_hybrid_search(fake_client, "agent_demo", "bm25", query_request=min_should_req)
+    )
 
 
 def test_evals_oracle_ceiling_and_validation():
@@ -191,6 +271,8 @@ def test_cli_end_to_end_check_and_sweep(tmp_path, monkeypatch):
         assert sweep_data["sweep"]["query_count"] == 3
         assert len(sweep_data["sweep"]["runs"]) >= 3
         assert "mean_oracle_ceiling" in sweep_data["sweep"]["runs"][0]
+        assert "p50_ms" in sweep_data["sweep"]["runs"][0]
+        assert "p99_ms" in sweep_data["sweep"]["runs"][0]
 
         # Omitting --url falls back to QDRANT_URL / http://localhost:6333
         captured_urls = []
@@ -252,3 +334,6 @@ def test_cli_memory_offline_demo_mode(tmp_path):
         "--output", str(sweep_out),
     ])
     assert json.loads(sweep_out.read_text())["sweep"]["query_count"] == 3
+
+    # Omitting --output prints JSON to stdout and exits 0 cleanly
+    cli_main(["check", "--memory", "--collection", "agent_demo"])

@@ -4,16 +4,27 @@
 
 This repository includes MCP and rule configs across major coding agents and IDEs:
 
-- **Claude Code:** [`CLAUDE.md`](../CLAUDE.md) (`@AGENTS.md`) + [`.mcp.json`](../.mcp.json)
+- **Claude Code:** [`CLAUDE.md`](../CLAUDE.md) (`@AGENTS.md`) + [`.mcp.json`](../.mcp.json) (approve project MCP servers on first `claude` launch)
 - **Codex CLI:** [`AGENTS.md`](../AGENTS.md) + [`.codex/config.toml`](../.codex/config.toml)
-- **Cursor:** [`AGENTS.md`](../AGENTS.md) + [`.cursor/mcp.json`](../.cursor/mcp.json) + [`.vscode/settings.json`](../.vscode/settings.json)
-- **Antigravity:** [`AGENTS.md`](../AGENTS.md) + [`.mcp.json`](../.mcp.json)
-- **VS Code / GitHub Copilot:** [`AGENTS.md`](../AGENTS.md) + [`.vscode/mcp.json`](../.vscode/mcp.json) + [`.vscode/settings.json`](../.vscode/settings.json)
+- **Cursor:** [`AGENTS.md`](../AGENTS.md) + [`.cursor/rules/qdrant.mdc`](../.cursor/rules/qdrant.mdc) + [`.cursor/mcp.json`](../.cursor/mcp.json) + [`.vscode/settings.json`](../.vscode/settings.json)
+- **Antigravity:** [`AGENTS.md`](../AGENTS.md) (auto-loaded workspace rules). For MCP in Antigravity, add `qdrant-docs` and `qdrant-cloud` to `~/.gemini/config/mcp_config.json` (CLI) or `~/.gemini/antigravity/mcp_config.json` (IDE) using `"url"` (Antigravity does not auto-load `.mcp.json`).
+- **VS Code / GitHub Copilot:** [`.github/copilot-instructions.md`](../.github/copilot-instructions.md) + [`AGENTS.md`](../AGENTS.md) + [`.vscode/mcp.json`](../.vscode/mcp.json) + [`.vscode/settings.json`](../.vscode/settings.json)
 
-All of them connect automatically to:
+All of them connect to:
 
 - **`qdrant-docs`** (`https://search.qdrant.tech/mcp`, zero auth: `list_docs`, `search_docs`, `get_page`, `search_snippets`)
 - **`qdrant-cloud`** (`https://api.cloud.qdrant.io/mcp`, OAuth cluster, serverless, and backup management)
+
+### Antigravity `mcp_config.json` Snippet
+
+```json
+{
+  "mcpServers": {
+    "qdrant-docs": { "url": "https://search.qdrant.tech/mcp" },
+    "qdrant-cloud": { "url": "https://api.cloud.qdrant.io/mcp" }
+  }
+}
+```
 
 ### Manual CLI Registration (for External Repos)
 

@@ -20,7 +20,7 @@ npx skills add qdrant/skills/meta/qdrant-advisor
 Execute ACORN filtered dense retrieval, per-tenant IDF sparse retrieval, global DBSF fusion, and native `FormulaQuery` score boosting in **one network round-trip** (`labs/lab1_query_api.py`):
 
 ```python
-# https://qdrant.tech/documentation/concepts/hybrid-queries/
+# https://qdrant.tech/documentation/search/hybrid-queries/
 from qdrant_client import models
 
 prefetches = [
@@ -57,7 +57,7 @@ Use `qdrant_workshop.compute_qpp_signals()` ([Predicting Weak Retrieval Without 
 ## 4. Storage, Quantization & Multitenancy (`v1.16`–`v1.20+`)
 
 - **Memory Tiers (`v1.19+`) & `io_uring`:** Explicit `pinned`, `cached`, and `cold` tiers replace legacy `on_disk` / `memmap_threshold`. Enable `storage.performance.io_uring: auto` on Linux (`v1.19+`, automatic on Managed Cloud `v1.20+`) for concurrent cold reads. Monitor per-component RAM via `GET /collections/{name}/memory` (`v1.18+`) and `Slow Request Log` (`v1.16+`).
-- **TurboQuant (`v1.19`–`v1.20+`):** Distinguish **datatypes** (`turbo4`, `turbo8`, `turbo16` — replace originals in-place) from **quantization** (`bits4`, `bits8` — keep compressed copy in `pinned` RAM alongside originals). Test quantization **before** shrinking candidate depth ([Outgrows RAM](https://qdrant.tech/documentation/search-tuning/outgrows-ram/)).
+- **TurboQuant (`v1.19`–`v1.20+`):** Distinguish **datatypes** (`turbo4`, `turbo8`, `turbo16` — replace originals in-place) from **quantization** (`bits4`, `bits8` — keep compressed copy in `pinned` RAM alongside originals). Test quantization **before** shrinking candidate depth ([When Your Collection Outgrows RAM](https://qdrant.tech/documentation/search-tuning/when-your-collection-outgrows-ram/)).
 - **Per-Element Nested Indexes (`v1.20+`):** Up to 4x higher QPS on nested object arrays without flat-filter recall loss.
 - **Multitenancy (`is_tenant=True`, `payload_m`, `IdfCorpusParams`):** Default to one collection with `is_tenant=True` + per-tenant `IdfCorpusParams` (`v1.19+`, extended to BM25 `text` queries in `v1.20+`). Promote noisy large tenants (~20k+ points) to dedicated shards with **Tiered Multitenancy (`v1.16+`)**.
 - **Write-Read Contention (`v1.17.1+`):** Use `prevent_unoptimized=True` (with `wait=False` writes) or `indexed_only=True` to avoid scanning unindexed segments during bulk ingestion.

@@ -96,7 +96,7 @@ def run_sweep(
 
     rows = []
     for name, fusion, using, depth in configs:
-        scores, timings, ceilings, rankings = [], [], [], []
+        scores, timings, server_timings, ceilings, rankings = [], [], [], [], []
         for q in queries:
             sparse = models.SparseVector(**q["sparse"])
             if fusion is None:
@@ -112,16 +112,25 @@ def run_sweep(
             start = time.perf_counter()
             res = client.query_points(collection_name=collection, limit=limit, with_payload=False, **req)
             timings.append((time.perf_counter() - start) * 1000)
+            srv_s = getattr(res, "time", None)
+            if isinstance(srv_s, (int, float)):
+                server_timings.append(float(srv_s) * 1000)
             ids = [str(p.id) for p in res.points]
             scores.append(ndcg(ids, q["qrels"], limit))
             ceilings.append(oracle_ceiling(ids, q["qrels"], limit))
             rankings.append({"query_id": q["id"], "ids": ids, "ndcg": scores[-1]})
+        p50 = float(np.percentile(timings, 50))
+        p99 = float(np.percentile(timings, 99))
         rows.append({
             "name": name,
             "mean_ndcg": float(np.mean(scores)),
             "mean_oracle_ceiling": float(np.mean(ceilings)),
-            "median_ms": float(np.median(timings)),
+            "median_ms": p50,
+            "p50_ms": p50,
             "p95_ms": float(np.quantile(timings, 0.95)),
+            "p99_ms": p99,
+            "server_p50_ms": float(np.percentile(server_timings, 50)) if server_timings else None,
+            "server_p99_ms": float(np.percentile(server_timings, 99)) if server_timings else None,
             "per_query": scores,
             "rankings": rankings,
         })
