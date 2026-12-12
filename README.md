@@ -48,7 +48,7 @@ Retrieval bugs rarely throw HTTP 500s—they quietly return 10 plausible wrong c
 1. **Knowledge Preflight (`qdrant-advisor` + `.agents/skills/` + `.claude/skills/`)** — Progressive skill loading (`npx skills add qdrant/skills/meta/qdrant-advisor`) teaches coding agents *"when & why"* before they write a line of code.
 2. **System Preflight (`qdrant-preflight`)** — 1-second read-only gate (`exit 2` on broken vs. `exit 0` on healthy) catches schema and query bugs before anyone wastes time tuning ([`qdrant_workshop/preflight.py`](qdrant_workshop/preflight.py), [`.github/workflows/preflight-gate.yml`](.github/workflows/preflight-gate.yml)).
 3. **Clean Hybrid Query (`lab1_query_api.py`)** — Once preflight is green, `client.query_points()` + `Prefetch` + `Modifier.IDF` + root `FusionQuery(DBSF)` puts exact domain terms back at Rank #1 ([`labs/lab1_query_api.py`](labs/lab1_query_api.py)).
-4. **Build & Test Your Own `SKILL.md`** — Starter 3-stage skill templates under [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (Codex, Cursor, Copilot, Gemini CLI, Antigravity) and [`.claude/skills/`](.claude/skills/my-qdrant-search-check/SKILL.md) (Claude Code) + 5-minute With-vs.-Without exercise ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)), plus deeper QPP & benchmark labs (`lab2`, `lab3`).
+4. **Build & Test Your Own `SKILL.md`** — Starter 3-stage skill templates under [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (Codex, Cursor, Copilot, Gemini CLI, Antigravity) and [`.claude/skills/`](.claude/skills/my-qdrant-search-check/SKILL.md) (Claude Code) + 4-minute build & 3-minute With-vs.-Without exercise ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)), plus deeper QPP & benchmark labs (`lab2`, `lab3`).
 
 ### 45-Minute Workshop Walkthrough
 
@@ -154,9 +154,22 @@ This creates:
    3. id=5 score=0.3832 | Use is_tenant=True payload indexes to partition multi-agent collections on Kubernetes.
    ```
 
-### Lab 2 — Preflight Gate (`exit 2`) & QPP Retrieval Loop
+### Lab 2 — Preflight Gate (`exit 2` vs. `exit 0`) & QPP Retrieval Loop
 
-1. Run `qdrant-preflight check` against the healthy `agent_demo` collection (targets `$QDRANT_URL` / `http://localhost:6333`; append `--memory` if running without Docker or Cloud Qdrant):
+1. Run `qdrant-preflight check` offline with `--memory` first against the broken setup (`exit 2`) and the healthy setup (`exit 0`):
+   ```bash
+   # Broken setup (missing Modifier.IDF + nested fusion) -> exit 2 (stop before tuning!)
+   python -m qdrant_workshop.cli check --memory \
+     --collection agent_demo_broken \
+     --request labs/artifacts/bad-nested-fusion.json \
+     --strict
+
+   # Healthy setup -> exit 0 (ready to tune!)
+   python -m qdrant_workshop.cli check --memory \
+     --collection agent_demo \
+     --request labs/artifacts/my-request.json
+   ```
+   Or target a running Qdrant server (`$QDRANT_URL` / `http://localhost:6333`) and save full JSON reports to `results/`:
    ```bash
    qdrant-preflight check \
      --collection agent_demo \
@@ -165,10 +178,7 @@ This creates:
      --bm25-avg-len 18.0 --measured-avg-len 18.0 \
      --labeled-query-count 50 \
      --output results/check_ok.json
-   ```
-   Expected exit code: `0` (all `info`, zero warnings or errors).
-2. Run against `agent_demo_broken` with `bad-nested-fusion.json` and `--strict` to verify non-zero failure (`exit 2`) (append `--memory` if running without a Qdrant server):
-   ```bash
+
    qdrant-preflight check \
      --collection agent_demo_broken \
      --sparse-name bm25 \
@@ -176,8 +186,8 @@ This creates:
      --strict \
      --output results/check_fail.json
    ```
-   Expected exit code: `2` (`echo $?` in bash / `$LASTEXITCODE` in PowerShell).
-3. Run the deterministic QPP loop (`top_score`, `dense_variance`, `dense_sparse_overlap`):
+   Expected exit codes: `0` on `agent_demo`, `2` on `agent_demo_broken` (`echo $?` in bash / `$LASTEXITCODE` in PowerShell).
+2. Run the deterministic QPP loop (`top_score`, `dense_variance`, `dense_sparse_overlap`):
    ```bash
    python labs/lab2_qpp_agent_loop.py --memory
    ```

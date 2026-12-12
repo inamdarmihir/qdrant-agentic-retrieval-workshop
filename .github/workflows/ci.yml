@@ -24,3 +24,4 @@ jobs:
       - run: python labs/lab2_qpp_agent_loop.py --memory
       - run: python labs/lab3_broken_benchmark.py
       - run: python labs/lab3_fixed_benchmark.py
+      - run: python .agents/skills/my-qdrant-search-check/scripts/verify_search.py

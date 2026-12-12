@@ -1,4 +1,4 @@
-# Part 3 Exercise: Build & Validate Your Own `SKILL.md` (5 Minutes)
+# Exercise: Build & Validate Your Own `SKILL.md` (4-Min Build + 3-Min Check)
 
 Combines best practices from **`agentskills.io`**, **Anthropic (`anthropics/skills` & `skill-creator`)**, **OpenAI Codex (`developers.openai.com/codex/skills`)**, **Uber Engineering**, and **`github.com/qdrant/skills`**.
 
@@ -20,9 +20,13 @@ Keep these rules in mind:
    - Risky workflows (e.g., `/deploy`): add `disable-model-invocation: true` (Claude Code) or `policy.allow_implicit_invocation: false` in `agents/openai.yaml` (Codex).
    - Noisy multi-step checks: add `context: fork` (Claude Code) so logs stay out of your main chat.
 
-## 3. Run a 3-Minute "With vs. Without" Check
-1. Validate syntax if `skills-ref` is installed: `skills-ref validate .agents/skills/my-qdrant-search-check`
-2. Test **5 real prompts + 2 near-misses** (prompts that should *not* trigger) with your skill **OFF** vs. **ON**.
-3. Check whether tool errors dropped, turns dropped, and `pytest -q` / preflight passed on the first try.
-4. **Ablation:** Delete any line the model already gets right without help!
-5. *(Optional)* Use Anthropic's `skill-creator` (`npx skills add anthropics/skills --skill skill-creator`) for parallel A/B runs + `eval-viewer`, or explore `github.com/qdrant/skills/tree/main/evals`.
+## 3. Run the Script & 3-Minute "With vs. Without" Check
+1. Run the deterministic Code Mode verification script first:
+   ```bash
+   python .agents/skills/my-qdrant-search-check/scripts/verify_search.py
+   ```
+2. Validate syntax if `skills-ref` is installed: `skills-ref validate .agents/skills/my-qdrant-search-check`
+3. Test **5 real prompts + 2 near-misses** (prompts that should *not* trigger) with your skill **OFF** vs. **ON**.
+4. Check whether tool errors dropped, turns dropped, and `pytest -q` / preflight passed on the first try.
+5. **Ablation:** Delete any line the model already gets right without help!
+6. *(Optional)* Use Anthropic's `skill-creator` (`npx skills add anthropics/skills --skill skill-creator`) for parallel A/B runs + `eval-viewer`, or explore `github.com/qdrant/skills/tree/main/evals`.

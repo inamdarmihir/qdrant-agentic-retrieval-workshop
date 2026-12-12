@@ -4,7 +4,7 @@ description: Run a read-only Qdrant collection and QueryRequest preflight audit 
 argument-hint: "[collection-name]"
 disable-model-invocation: true
 context: fork
-allowed-tools: Read Grep Bash(python:*)
+allowed-tools: Read Grep Bash(python:*) Bash(python3:*)
 ---
 
 # Read-Only Qdrant Preflight Audit

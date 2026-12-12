@@ -49,7 +49,7 @@ python -m qdrant_workshop.cli check --memory \
 python labs/lab1_query_api.py --memory
 ```
 
-## Exercise — Build & Test Your Own `SKILL.md` (5 Min)
+## Exercise — Build & Test Your Own `SKILL.md` (4-Min Build + 3-Min Check)
 
 - Universal skill (`agentskills.io` — Codex, Cursor, Copilot, OpenCode, Gemini CLI, Antigravity):
   [`.agents/skills/my-qdrant-search-check/SKILL.md`](../.agents/skills/my-qdrant-search-check/SKILL.md) (`scripts/verify_search.py`, `references/CHECK_RULES.md`, `agents/openai.yaml`)

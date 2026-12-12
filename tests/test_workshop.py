@@ -364,3 +364,9 @@ def test_starter_skills_follow_agentskills_spec():
     assert (root / ".agents" / "skills" / "my-qdrant-search-check" / "agents" / "openai.yaml").exists()
     assert (root / ".agents" / "skills" / "my-qdrant-search-check" / "scripts" / "verify_search.py").exists()
     assert (root / ".claude" / "skills" / "my-qdrant-search-check" / "references" / "CHECK_RULES.md").exists()
+    for rel in (
+        root / ".agents" / "skills" / "my-qdrant-search-check" / "SKILL.md",
+        root / ".claude" / "skills" / "my-qdrant-search-check" / "SKILL.md",
+    ):
+        text = rel.read_text()
+        assert "Error Recovery" in text and "verify_search.py" in text
