@@ -9,6 +9,7 @@ Everything works **100% offline with `--memory`** (no Docker, GPU, or LLM API ke
 ```bash
 python labs/lab0_seed.py --memory   # seeds agent_demo (healthy) + agent_demo_broken
 pytest -q                           # expected: 9 passed
+python labs/demo_walkthrough.py     # optional: runs the full Lab 0 -> 3 demo in one pass
 ```
 
 ## Lab 1 — Ground Your Agent First (Knowledge Preflight)

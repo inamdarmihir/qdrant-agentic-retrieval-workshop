@@ -18,7 +18,7 @@
 <p align="center">
   <a href="#why-this-repo">Why This Repo</a>
   ·
-  <a href="#setup">Setup</a>
+  <a href="#setup-60-seconds-zero-docker">Setup</a>
   ·
   <a href="#using-this-repo-in-your-coding-ide">IDE & Agent Guide</a>
   ·
@@ -63,61 +63,38 @@ Retrieval bugs rarely throw HTTP 500s—they quietly return 10 plausible wrong c
 
 ---
 
-## Prerequisites
+## Setup (60 Seconds, Zero Docker)
 
-- **Python 3.10+**
-- **One Qdrant instance** (pick one):
-  - **Docker (recommended):** Qdrant `v1.20+` locally on port `6333`
-  - **Qdrant Cloud Free Tier:** 1 GB cluster at [cloud.qdrant.io](https://cloud.qdrant.io)
-  - **In-memory mode:** pass `--memory` to any lab script to run without Docker or network access
+> Everything runs **100% offline in `--memory` mode** out of the box—no Docker, GPU, or API keys needed.
 
----
+### 1. Clone, Install, and Verify Offline
 
-## Setup
-
-### 1. Start Qdrant
-
-Skip this step if you plan to run the labs with `--memory`.
-
-```bash
-# Option A: Local Docker (Qdrant v1.20+)
-docker run -d --name qdrant-lab -p 6333:6333 qdrant/qdrant:latest
-export QDRANT_URL="http://localhost:6333"
-
-# Option B: Qdrant Cloud Free Tier
-# export QDRANT_URL="https://<your-cluster>.cloud.qdrant.io:6333"
-# export QDRANT_API_KEY="<your-api-key>"
-```
-
-### 2. Clone and Install
-
+**macOS / Linux:**
 ```bash
 git clone https://github.com/inamdarmihir/qdrant-agentic-retrieval-workshop.git
 cd qdrant-agentic-retrieval-workshop
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
+pytest -q && python labs/lab0_seed.py --memory
 ```
 
-Verify the CLI and offline test suite:
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/inamdarmihir/qdrant-agentic-retrieval-workshop.git
+cd qdrant-agentic-retrieval-workshop
+python -m venv .venv; .\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+pytest -q; python labs\lab0_seed.py --memory
+```
 
+*(Using [`uv`](https://docs.astral.sh/uv/)? Run `uv venv && uv pip install -e ".[dev]"` or `uv run --extra dev pytest -q`.)*
+
+Want to replay all live demos from the talk in one shot?
 ```bash
-qdrant-preflight --version
-pytest -q
+python labs/demo_walkthrough.py
 ```
 
-### 3. Seed the Demo Collections (Lab 0)
-
-```bash
-python labs/lab0_seed.py            # uses $QDRANT_URL or http://localhost:6333
-# or: python labs/lab0_seed.py --memory
-```
-
-> **Quick notes:**
-> - **No Docker / offline?** Pass `--memory` to `lab0_seed.py`, `lab1_query_api.py`, `lab2_qpp_agent_loop.py`, and `qdrant-preflight`—everything works end-to-end without Docker or network access.
-> - **Windows PowerShell?** Activate with `.venv\Scripts\Activate.ps1` and set env vars with `$env:QDRANT_URL="http://localhost:6333"`.
-> - **CLI fallback:** If `qdrant-preflight` isn't on `PATH`, run `python -m qdrant_workshop.cli ...`.
-
-Expected output:
+Expected output from `lab0_seed.py --memory`:
 
 ```text
 Wrote lab artifacts to .../labs/artifacts
@@ -128,6 +105,23 @@ This creates:
 - `agent_demo` — `dense` (8-dim cosine) + `bm25` (`Modifier.IDF`) + `tenant_id` keyword payload index (`is_tenant=True`).
 - `agent_demo_broken` — identical points, but `bm25` has `Modifier.NONE` so you can observe silent sparse failures and trigger preflight exit code `2`.
 - `labs/artifacts/` — `my-request.json`, `bad-nested-fusion.json`, `dev.json`, and `heldout.json`.
+
+### 2. Optional: Connect Docker or Qdrant Cloud
+
+Skip this if you are running with `--memory`. To point the labs or `qdrant-preflight` at a real Qdrant `v1.20+` instance:
+
+```bash
+# Option A: Local Docker (Qdrant v1.20+)
+docker run -d --name qdrant-lab -p 6333:6333 qdrant/qdrant:latest
+export QDRANT_URL="http://localhost:6333"
+python labs/lab0_seed.py
+
+# Option B: Qdrant Cloud Free Tier (1 GB cluster at https://cloud.qdrant.io)
+# export QDRANT_URL="https://<your-cluster>.cloud.qdrant.io:6333"
+# export QDRANT_API_KEY="<your-api-key>"
+```
+
+> **Quick note:** If `qdrant-preflight` isn't on `PATH` (for example without `.venv` activated), run `python -m qdrant_workshop.cli ...`.
 
 ---
 
