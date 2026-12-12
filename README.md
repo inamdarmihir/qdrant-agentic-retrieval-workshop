@@ -94,6 +94,42 @@ Want to replay all live demos from the talk in one shot?
 python labs/demo_walkthrough.py
 ```
 
+<details open>
+<summary><strong>Live Demo Runbook (Exact Stage Commands in Order — Click to Collapse)</strong></summary>
+
+Activate the prebuilt virtual environment once before starting:
+```bash
+source .venv/bin/activate
+```
+
+1. **Setup check (Slide 14):**
+   ```bash
+   python labs/lab0_seed.py --memory && pytest -q
+   ```
+2. **Demo 1 — Skill Rules First (Slide 15):**
+   ```bash
+   curl -s "https://skills.qdrant.tech/search?query=hybrid+idf" | head -n 20
+   cat .agents/skills/my-qdrant-search-check/SKILL.md
+   ```
+3. **Demo 2 — 1-Second Preflight Gate (`exit 2` vs. `exit 0`, Slide 16):**
+   ```bash
+   # Red light -> exit 2 (stop before tuning!)
+   python -m qdrant_workshop.cli check --memory --collection agent_demo_broken --request labs/artifacts/bad-nested-fusion.json --strict; echo "exit=$?"
+
+   # Green light -> exit 0 (safe to tune!)
+   python -m qdrant_workshop.cli check --memory --collection agent_demo --request labs/artifacts/my-request.json; echo "exit=$?"
+   ```
+4. **Demo 3 — Clean Query After Preflight Passes (Slide 17):**
+   ```bash
+   python labs/lab1_query_api.py --memory
+   ```
+5. **Exercise — Starter Skill Check Script (Slide 18):**
+   ```bash
+   python .agents/skills/my-qdrant-search-check/scripts/verify_search.py
+   ```
+
+</details>
+
 Expected output from `lab0_seed.py --memory`:
 
 ```text
