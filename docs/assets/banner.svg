@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="Qdrant Agentic Retrieval Workshop">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="Before Your Coding Agent Tunes Retrieval, Run a Preflight">
   <defs>
     <linearGradient id="qbg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B0F19"/>
@@ -40,9 +40,10 @@
   </g>
 
   <!-- Typography -->
-  <text x="68" y="64" font-size="13.5" font-weight="700" fill="#DC244C" letter-spacing="2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">QDRANT STAR WORKSHOP  ·  AGENTIC CLOUDVERSE</text>
-  <text x="68" y="124" font-size="46" font-weight="800" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Agentic Retrieval with Qdrant</text>
-  <text x="68" y="168" font-size="20" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Multi-stage Query API pipelines, deterministic preflight checks &amp; QPP gates</text>
+  <text x="68" y="58" font-size="13.5" font-weight="700" fill="#DC244C" letter-spacing="2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">QDRANT STAR WORKSHOP  ·  AGENTIC CLOUDVERSE KOLKATA</text>
+  <text x="68" y="106" font-size="34" font-weight="800" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Before Your Coding Agent Tunes Retrieval,</text>
+  <text x="68" y="148" font-size="34" font-weight="800" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Run a Preflight</text>
+  <text x="68" y="182" font-size="18.5" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Agent Skills (Anthropic · Codex · Uber · qdrant/skills) + 1-Second Sanity Gate</text>
 
   <!-- Clean capability pills -->
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600">

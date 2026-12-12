@@ -1,4 +1,5 @@
-# Workshop Quick Command Sheet (45-Min Skills Session)
+# Workshop Quick Command Sheet (45-Min Session)
+**Before Your Coding Agent Tunes Retrieval, Run a Preflight**
 
 Run all commands from the repository root after `pip install -e ".[dev]"`.
 Everything works **100% offline with `--memory`** (no Docker, GPU, or LLM API keys needed).
@@ -10,7 +11,7 @@ python labs/lab0_seed.py --memory   # seeds agent_demo (healthy) + agent_demo_br
 pytest -q                           # expected: 9 passed
 ```
 
-## Part 1 — Ground Your Agent & Run Before/After (`lab1`)
+## Lab 1 — Ground Your Agent First (Knowledge Preflight)
 
 ```bash
 # Install Qdrant's progressive live Advisor skill across Claude / Codex / Cursor:
@@ -22,21 +23,18 @@ npx skills add anthropics/skills --skill skill-creator
 # Inspect what qdrant-advisor fetches live:
 curl "https://skills.qdrant.tech/search?query=hybrid+idf"
 curl -s https://qdrant.tech/llms.txt | head -n 25
-
-# Run the skill-grounded Query API pipeline (id=2 Modifier.IDF ranks #1)
-python labs/lab1_query_api.py --memory
 ```
 
-## Part 2 — Verify Your Skill Automatically (`exit 2` vs. `exit 0`)
+## Lab 2 — Run a 1-Second Preflight Gate Before Tuning (`exit 2` vs. `exit 0`)
 
 ```bash
-# Misconfigured setup (missing Modifier.IDF + nested fusion) -> exit 2
+# Broken setup (missing Modifier.IDF + nested fusion) -> exit 2 (stop before tuning!)
 python -m qdrant_workshop.cli check --memory \
   --collection agent_demo_broken \
   --request labs/artifacts/bad-nested-fusion.json \
   --strict
 
-# Skill-fixed setup -> exit 0
+# Healthy setup -> exit 0 (ready to tune!)
 python -m qdrant_workshop.cli check --memory \
   --collection agent_demo \
   --request labs/artifacts/my-request.json
@@ -44,7 +42,14 @@ python -m qdrant_workshop.cli check --memory \
 
 *(Pass `--output results/check.json` anytime to save a JSON report alongside stdout.)*
 
-## Part 3 — Build & Test Your Own `SKILL.md` (5 Min)
+## Lab 3 — Tune Cleanly Once Preflight Passes (`lab1_query_api.py`)
+
+```bash
+# Skill-grounded Query API pipeline (id=2 Modifier.IDF ranks #1)
+python labs/lab1_query_api.py --memory
+```
+
+## Exercise — Build & Test Your Own `SKILL.md` (5 Min)
 
 - Universal skill (`agentskills.io` — Codex, Cursor, Copilot, OpenCode, Gemini CLI, Antigravity):
   [`.agents/skills/my-qdrant-search-check/SKILL.md`](../.agents/skills/my-qdrant-search-check/SKILL.md) (`scripts/verify_search.py`, `references/CHECK_RULES.md`, `agents/openai.yaml`)

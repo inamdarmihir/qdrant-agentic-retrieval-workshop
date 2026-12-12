@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/inamdarmihir/qdrant-agentic-retrieval-workshop">
-    <img src="docs/assets/banner.svg" width="840" alt="Agentic Retrieval Engineering with Qdrant">
+    <img src="docs/assets/banner.svg" width="840" alt="Before Your Coding Agent Tunes Retrieval, Run a Preflight">
   </a>
 </p>
 
@@ -31,9 +31,9 @@
 
 ---
 
-# Agentic Retrieval Engineering with Qdrant
+# Before Your Coding Agent Tunes Retrieval, Run a Preflight
 
-Hands-on companion repository for **Agentic CloudVerse, Kolkata** showing how developers and AI coding agents leverage **Agent Skills** ([`github.com/qdrant/skills`](https://github.com/qdrant/skills) + progressive `SKILL.md` patterns inspired by [Uber Engineering](https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/)) to build reliable Qdrant retrieval instead of guessing.
+Hands-on companion repository for **Agentic CloudVerse, Kolkata** showing how developers and AI coding agents avoid tuning broken search by pairing **Agent Skills** ([`agentskills.io`](https://agentskills.io/), [`github.com/qdrant/skills`](https://github.com/qdrant/skills), [Uber Engineering](https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/), [Anthropic Skills](https://github.com/anthropics/skills)) with a **1-second read-only preflight gate** (`qdrant-preflight`).
 
 Every lab runs locally in `--memory` mode with `qdrant-client` and `numpy`—no Docker, no GPU, and no LLM API keys required.
 
@@ -41,23 +41,24 @@ Every lab runs locally in `--memory` mode with `qdrant-client` and `numpy`—no 
 
 ## Why This Repo
 
-Retrieval bugs rarely throw HTTP 500s—they quietly return 10 plausible wrong chunks. Without guidance, coding agents call deprecated `client.search()`, forget `Modifier.IDF` on sparse BM25 vectors, or nest `FusionQuery` inside `Prefetch`.
+Retrieval bugs rarely throw HTTP 500s—they quietly return 10 plausible wrong chunks. When asked to *"tune search"*, coding agents jump straight to tweaking `limit`, `ef`, or rerankers on top of silent bugs: deprecated `client.search()`, missing `Modifier.IDF` on sparse BM25 vectors, or nested `FusionQuery` inside `Prefetch`.
 
-**Docs explain *"how"*; Agent Skills teach *"when & why"*.** Going through this repository gives you four concrete, reusable pieces:
+**Never tune broken retrieval. Run a 2-part preflight first:**
 
-1. **Live Qdrant Skill Grounding (`qdrant-advisor` + `AGENTS.md`)** — Progressive skill loading (`npx skills add qdrant/skills/meta/qdrant-advisor`) plus multi-IDE guardrails ([`AGENTS.md`](AGENTS.md), [`.cursor/rules/qdrant.mdc`](.cursor/rules/qdrant.mdc), [`.mcp.json`](.mcp.json)).
-2. **Before vs. After Hybrid Query (`lab1_query_api.py`)** — See how skill-grounded `client.query_points()` + `Prefetch` + `Modifier.IDF` + root `FusionQuery(DBSF)` puts exact domain terms back at Rank #1 ([`labs/lab1_query_api.py`](labs/lab1_query_api.py)).
-3. **1-Second Sanity Gate (`qdrant-preflight`)** — Read-only verification (`exit 2` on broken vs. `exit 0` on healthy) so skills are backed by deterministic checks ([`qdrant_workshop/preflight.py`](qdrant_workshop/preflight.py), [`.github/workflows/preflight-gate.yml`](.github/workflows/preflight-gate.yml)).
-4. **Build & Test Your Own `SKILL.md`** — Starter skill templates under both [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (Codex, Cursor, Copilot, Gemini CLI, Antigravity) and [`.claude/skills/`](.claude/skills/my-qdrant-search-check/SKILL.md) (Claude Code) + 5-minute With-vs.-Without exercise ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)), plus deeper QPP & benchmark labs (`lab2`, `lab3`).
+1. **Knowledge Preflight (`qdrant-advisor` + `.agents/skills/` + `.claude/skills/`)** — Progressive skill loading (`npx skills add qdrant/skills/meta/qdrant-advisor`) teaches coding agents *"when & why"* before they write a line of code.
+2. **System Preflight (`qdrant-preflight`)** — 1-second read-only gate (`exit 2` on broken vs. `exit 0` on healthy) catches schema and query bugs before anyone wastes time tuning ([`qdrant_workshop/preflight.py`](qdrant_workshop/preflight.py), [`.github/workflows/preflight-gate.yml`](.github/workflows/preflight-gate.yml)).
+3. **Clean Hybrid Query (`lab1_query_api.py`)** — Once preflight is green, `client.query_points()` + `Prefetch` + `Modifier.IDF` + root `FusionQuery(DBSF)` puts exact domain terms back at Rank #1 ([`labs/lab1_query_api.py`](labs/lab1_query_api.py)).
+4. **Build & Test Your Own `SKILL.md`** — Starter 3-stage skill templates under [`.agents/skills/`](.agents/skills/my-qdrant-search-check/SKILL.md) (Codex, Cursor, Copilot, Gemini CLI, Antigravity) and [`.claude/skills/`](.claude/skills/my-qdrant-search-check/SKILL.md) (Claude Code) + 5-minute With-vs.-Without exercise ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)), plus deeper QPP & benchmark labs (`lab2`, `lab3`).
 
 ### 45-Minute Workshop Walkthrough
 
 | Step | Focus | Entry Point | What You Leave With |
 | --- | --- | --- | --- |
 | **Setup (1 min)** | Seed healthy vs. broken collections | [`labs/lab0_seed.py`](labs/lab0_seed.py) | `agent_demo` (`Modifier.IDF`) vs. `agent_demo_broken` (`Modifier.NONE`) |
-| **Part 1 (Lab 1)** | Ground IDE + Before vs. After | `npx skills add qdrant/skills/meta/qdrant-advisor` + [`labs/lab1_query_api.py`](labs/lab1_query_api.py) | Live symptom-driven guidance + working `query_points()` hybrid search |
-| **Part 2 (Verify)** | Pair skills with a 1-sec gate | `python -m qdrant_workshop.cli check --memory ...` | Automatic `exit 2` vs. `exit 0` verification on every change |
-| **Part 3 (Build)** | Write & A/B-test your own skill | [`.agents/skills/my-qdrant-search-check/SKILL.md`](.agents/skills/my-qdrant-search-check/SKILL.md) · [`.claude/skills/my-qdrant-search-check/SKILL.md`](.claude/skills/my-qdrant-search-check/SKILL.md) | Reusable `SKILL.md` template tested With vs. Without ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)) |
+| **Lab 1 (Ground)** | Knowledge preflight via Skills | `npx skills add qdrant/skills/meta/qdrant-advisor` | Live symptom-driven guidance + multi-IDE repo rules |
+| **Lab 2 (Gate)** | Run 1-sec preflight before tuning | `python -m qdrant_workshop.cli check --memory ...` | Automatic `exit 2` vs. `exit 0` verification before tuning |
+| **Lab 3 (Query)** | Tune cleanly once green | [`labs/lab1_query_api.py`](labs/lab1_query_api.py) | Working `query_points()` hybrid search (`Modifier.IDF` at `#1`) |
+| **Exercise (Build)** | Write & A/B-test your own skill | [`.agents/skills/my-qdrant-search-check/SKILL.md`](.agents/skills/my-qdrant-search-check/SKILL.md) · [`.claude/skills/my-qdrant-search-check/SKILL.md`](.claude/skills/my-qdrant-search-check/SKILL.md) | Reusable 3-stage `SKILL.md` tested With vs. Without ([`labs/SKILL_EXERCISE.md`](labs/SKILL_EXERCISE.md)) |
 | **Bonus Deep Dives** | QPP retry loop & benchmark audit | [`labs/lab2_qpp_agent_loop.py`](labs/lab2_qpp_agent_loop.py) · [`labs/lab3_fixed_benchmark.py`](labs/lab3_fixed_benchmark.py) | Self-correcting QPP loop + `# A`–`# F` benchmark discipline |
 
 ---
