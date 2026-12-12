@@ -11,7 +11,7 @@ description: Verify Qdrant hybrid search, sparse BM25 Modifier.IDF configuration
 - **What NOT to do:** Never nest `FusionQuery` inside `Prefetch` unintentionally (runs shard-locally), and never drop `tenant_id` filters on retry.
 
 ## 2. Step-by-Step + 1-Second Script
-1. Edit the search code or collection schema (for example `labs/lab1_query_api.py`).
+1. Edit the search code or collection schema (for example `labs/workshop_lab.py`).
 2. Run the 1-second check script (runs `pytest -q` + `qdrant-preflight` cleanly):
    ```bash
    python .agents/skills/my-qdrant-search-check/scripts/verify_search.py

@@ -1,0 +1,101 @@
+{
+  "source": "Official Qdrant Documentation (https://qdrant.tech/documentation/)",
+  "docs": [
+    {
+      "id": "1",
+      "tenant_id": "t_cloud",
+      "category": "retrieval",
+      "title": "Hybrid Search Overview",
+      "source_url": "https://qdrant.tech/documentation/search/hybrid-queries/#hybrid-search",
+      "text": "Hybrid Search Overview: One of the most common problems when you have different representations of the same data is to combine the queried points for each representation into a single result. For example, in text search, it is often useful to combine dense vectors with BM25 full-text search to get the best of both worlds: semantic understanding from dense vectors and precise word matching from BM25."
+    },
+    {
+      "id": "2",
+      "tenant_id": "t_cloud",
+      "category": "retrieval",
+      "title": "IDF Modifier for Sparse Vectors",
+      "source_url": "https://qdrant.tech/documentation/manage-data/indexing/#idf-modifier",
+      "text": "IDF Modifier for Sparse Vectors: For many search algorithms, it is important to consider how often an item occurs in a collection. Intuitively speaking, the less frequently an item appears in a collection, the more important it is in a search. This is also known as the Inverse Document Frequency (IDF). It is used in text search engines to rank search results based on the rarity of a word in a collection. IDF depends on the currently stored documents and therefore can't be pre-computed in the sparse vectors in streaming inference mode. In order to support IDF in the sparse vector index, Qdrant provides an option to modify the sparse vector query with the IDF statistics automatically."
+    },
+    {
+      "id": "3",
+      "tenant_id": "t_cloud",
+      "category": "retrieval",
+      "title": "Distribution-Based Score Fusion (DBSF)",
+      "source_url": "https://qdrant.tech/documentation/search/hybrid-queries/#distribution-based-score-fusion-dbsf",
+      "text": "Distribution-Based Score Fusion (DBSF): DBSF keeps the raw scores from each query but normalizes their distributions before combining. For each retriever's returned set, it computes the mean $\\mu$ and sample standard deviation $\\sigma$, then normalizes every score using the 3-sigma extremes as endpoints: Normalized scores are summed across retrievers. Different score magnitudes no longer matter because each retriever contributes on the same comparable range. dbsf is stateless and computes its normalization limits from each query's returned points, not from all the scores it has seen. Scores are not clipped to [0, 1]; values outside the 3-sigma range remain outside it after the remap."
+    },
+    {
+      "id": "4",
+      "tenant_id": "t_cloud",
+      "category": "retrieval",
+      "title": "Reciprocal Rank Fusion (RRF)",
+      "source_url": "https://qdrant.tech/documentation/search/hybrid-queries/#reciprocal-rank-fusion-rrf",
+      "text": "Reciprocal Rank Fusion (RRF): RRF considers the positions of results within each query and boosts those that appear closer to the top in multiple sets of results."
+    },
+    {
+      "id": "5",
+      "tenant_id": "t_cloud",
+      "category": "scale",
+      "title": "Multitenancy: Partition by Payload",
+      "source_url": "https://qdrant.tech/documentation/manage-data/multitenancy/#partition-by-payload",
+      "text": "Multitenancy: Partition by Payload: To partition data in a shared collection, add a payload field that identifies the tenant to each point. You can then filter by this field to ensure that each tenant only sees their own data. This example uses `group_id` as the tenant field. Start by creating a keyword payload index for the tenant field: The is_tenant parameter is available as of v1.11.0. Previous versions should use default options for keyword index creation. The `is_tenant=true` parameter is optional, but specifying it gives Qdrant additional information about the collection's usage patterns."
+    },
+    {
+      "id": "6",
+      "tenant_id": "t_cloud",
+      "category": "scale",
+      "title": "Per-Tenant IDF Scoring Statistics",
+      "source_url": "https://qdrant.tech/documentation/manage-data/multitenancy/#per-tenant-scoring-statistics",
+      "text": "Per-Tenant IDF Scoring Statistics: BM25 full-text search and sparse vector searches with the IDF modifier, such as miniCOIL, score matching documents with statistics computed over the stored data: - The total number of documents and the number of documents containing each term. Together, these determine the inverse document frequency (IDF), which gives rarer terms more weight than common ones. - The average document length, which BM25 full-text search uses to normalize scores for document length. By default, these statistics are computed across the entire shard being queried."
+    },
+    {
+      "id": "7",
+      "tenant_id": "t_agent",
+      "category": "retrieval",
+      "title": "Fusion in Distributed Collections",
+      "source_url": "https://qdrant.tech/documentation/search/hybrid-queries/#fusion-in-distributed-collections",
+      "text": "Fusion in Distributed Collections: The previous example puts the fusion inside a prefetch. In a multi-shard collection, a fusion merges results across all shards only when it is the main query, held in the top-level `query` field with the retrievers as its prefetches, as in the RRF and DBSF examples. When it instead sits inside a prefetch, each shard computes the fusion on its local results, so the fused ranking is per shard rather than global. To fuse across shards, make the fusion the main query. A main query is a single operation, so it cannot be both a fusion and a formula. To keep a formula rescore over fused results, use a single shard."
+    },
+    {
+      "id": "8",
+      "tenant_id": "t_agent",
+      "category": "retrieval",
+      "title": "Custom Scoring with FormulaQuery",
+      "source_url": "https://qdrant.tech/documentation/search/hybrid-queries/#custom-scoring-with-a-formula-query",
+      "text": "Custom Scoring with FormulaQuery: A formula query lets you compose a final score from prefetch scores (`$score`), payload fields, and built-in helpers like exponential or Gaussian decay. The typical pattern is to fuse retrievers with RRF or DBSF in a prefetch, then wrap that prefetch in a formula query that layers ranking logic on top: recency decay, popularity boosts, geo decay, or category-conditional multipliers. **Qdrant Server:** Calibrate the decay weight against the scale of your fused $score . RRF scores are small (sums of 1/(k+rank) terms), while decay functions return values in [0, 1] , so an unweighted decay term will dominate the fused score unless you multiply it by a smaller coefficient."
+    },
+    {
+      "id": "9",
+      "tenant_id": "t_agent",
+      "category": "scale",
+      "title": "Payload Index & Cardinality Estimation",
+      "source_url": "https://qdrant.tech/documentation/manage-data/indexing/#payload-index",
+      "text": "Payload Index & Cardinality Estimation: Payload index in Qdrant is similar to the index in conventional document-oriented databases. This index is built for a specific field and type, and is used for quick point requests by the corresponding filtering condition. The index is also used to accurately estimate the filter cardinality, which helps the query planning choose a search strategy. Creating an index requires additional computational resources and memory, so choosing fields to be indexed is essential. Qdrant does not make this choice but grants it to the user. The following field types support payload indexing: * `keyword` - for keyword payload, affects Match and Substring Match filtering conditions."
+    },
+    {
+      "id": "10",
+      "tenant_id": "t_agent",
+      "category": "retrieval",
+      "title": "Full-Text BM25 Scoring",
+      "source_url": "https://qdrant.tech/documentation/manage-data/indexing/#bm25-scoring",
+      "text": "Full-Text BM25 Scoring: With scoring enabled, a full-text index can rank points by how relevant their text is to a query, using the BM25 ranking function. To enable scoring, set the `scoring` type to `bm25` when you create the index: With the REST API and some clients, you can set `scoring` to `true` as a shorthand for the `bm25` scoring type: The index's text processing settings, such as the tokenizer, lowercasing, stemming, and stopwords, apply to both the indexed text and the text of BM25 queries on the field. The BM25 parameters `k` and `b` are set per query, not on the index."
+    },
+    {
+      "id": "11",
+      "tenant_id": "t_agent",
+      "category": "scale",
+      "title": "Tiered Multitenancy & Sharding",
+      "source_url": "https://qdrant.tech/documentation/manage-data/multitenancy/#tiered-multitenancy",
+      "text": "Tiered Multitenancy & Sharding: In some real-world applications, tenants aren't always equally distributed. For example, a SaaS application might have a few large customers and many small ones. Large tenants might require more resources and isolation, while small tenants shouldn't add too much overhead. One solution is to add application-level logic to separate tenants into different collections based on their size or resource requirements. There is, however, a downside to this approach: you might not know in advance which tenants will be large and which will stay small. Additionally, application-level logic increases system complexity and requires an additional source of truth for managing tenant placement."
+    },
+    {
+      "id": "12",
+      "tenant_id": "t_agent",
+      "category": "retrieval",
+      "title": "Decay Functions for Score Boosting",
+      "source_url": "https://qdrant.tech/documentation/search/search-relevance/#decay-functions",
+      "text": "Decay Functions for Score Boosting: Decay functions enable you to modify the score based on how far a value is from a target using a linear, exponential, or Gaussian decay function. For all decay functions, these are the available parameters: *Each decay function maps `x` to a score in the range of 0 to 1. `target`, `scale` and `midpoint` determine the shape of the curve.* The formula for each decay function is as follows: #### Boost Points Closer to User An example of decay functions is to combine the score with how close a result is to a user. Considering each point has an associated geo location, we can calculate the distance between the point and the request's location."
+    }
+  ]
+}

@@ -17,7 +17,7 @@ npx skills add qdrant/skills/meta/qdrant-advisor
 
 ## 2. Multi-Stage Retrieval with `query_points()`
 
-Execute ACORN filtered dense retrieval, per-tenant IDF sparse retrieval, global DBSF fusion, and native `FormulaQuery` score boosting in **one network round-trip** (`labs/lab1_query_api.py`):
+Execute ACORN filtered dense retrieval, per-tenant IDF sparse retrieval, global DBSF fusion, and native `FormulaQuery` score boosting in **one network round-trip** (`labs/workshop_lab.py`):
 
 ```python
 # https://qdrant.tech/documentation/search/hybrid-queries/

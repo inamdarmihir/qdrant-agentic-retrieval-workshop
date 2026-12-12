@@ -16,9 +16,8 @@ from qdrant_workshop import (
     validate_queries,
 )
 from qdrant_workshop.cli import main as cli_main
-from qdrant_workshop.fixtures import resolve_qdrant_url, seed_collections
-from labs.lab1_query_api import hybrid_query
-from labs.lab2_qpp_agent_loop import agentic_retrieve
+from qdrant_workshop.fixtures import DENSE_DIM, resolve_qdrant_url, seed_collections
+from labs.workshop_lab import agentic_retrieve, hybrid_query, step_eval, step_preflight, step_query, step_seed
 
 
 @pytest.fixture()
@@ -46,7 +45,7 @@ def test_preflight_catches_missing_idf_and_nested_fusion(client):
     undersized_req = models.QueryRequest(
         prefetch=[
             models.Prefetch(
-                query=[0.1] * 8,
+                query=[0.1] * DENSE_DIM,
                 using="dense",
                 filter=models.Filter(must=[models.FieldCondition(key="tenant_id", match=models.MatchValue(value="t_cloud"))]),
                 limit=5,
@@ -69,7 +68,7 @@ def test_preflight_unindexed_filter_remote_vs_local(client):
     req = models.QueryRequest(
         prefetch=[
             models.Prefetch(
-                query=[0.1] * 8,
+                query=[0.1] * DENSE_DIM,
                 using="dense",
                 filter=models.Filter(
                     must=[models.FieldCondition(key="tenant_id", match=models.MatchValue(value="t_cloud"))]
@@ -87,7 +86,7 @@ def test_preflight_unindexed_filter_remote_vs_local(client):
         status=models.CollectionStatus.GREEN,
         config=SimpleNamespace(
             params=SimpleNamespace(
-                vectors={"dense": models.VectorParams(size=8, distance=models.Distance.COSINE)},
+                vectors={"dense": models.VectorParams(size=DENSE_DIM, distance=models.Distance.COSINE)},
                 sparse_vectors={"bm25": models.SparseVectorParams(modifier=models.Modifier.IDF)},
             )
         ),
@@ -103,14 +102,18 @@ def test_preflight_unindexed_filter_remote_vs_local(client):
 def test_qpp_and_agent_loop_self_correction(client):
     seed_collections(client, remote=False)
     pts, report = agentic_retrieve(
-        client, "agent_demo", "rare keyword Modifier.IDF hybrid ranking", tenant_id="t_cloud", category="scale"
+        client,
+        "agent_demo",
+        "Inverse Document Frequency how often an item occurs in a collection",
+        tenant_id="t_cloud",
+        category="scale",
     )
     assert pts and not report.weak_retrieval
     assert all(p.payload["tenant_id"] == "t_cloud" for p in pts)
 
-    res = hybrid_query(client, "agent_demo", "Modifier.IDF hybrid ranking", tenant_id="t_cloud")
-    assert len(res.points) > 0
-    res_boost = hybrid_query(client, "agent_demo", "Modifier.IDF hybrid ranking", tenant_id="t_cloud", boost_recency=True)
+    res = hybrid_query(client, "agent_demo", "Inverse Document Frequency sparse vector", tenant_id="t_cloud")
+    assert len(res.points) > 0 and res.points[0].id == 2
+    res_boost = hybrid_query(client, "agent_demo", "Inverse Document Frequency sparse vector", tenant_id="t_cloud", boost_recency=True)
     assert len(res_boost.points) > 0
 
 
@@ -120,7 +123,7 @@ def test_preflight_formula_rescore_and_vector_validation(client):
         prefetch=[
             models.Prefetch(
                 prefetch=[
-                    models.Prefetch(query=[0.1] * 8, using="dense", limit=20),
+                    models.Prefetch(query=[0.1] * DENSE_DIM, using="dense", limit=20),
                     models.Prefetch(query=models.SparseVector(indices=[1], values=[1.0]), using="bm25", limit=20),
                 ],
                 query=models.FusionQuery(fusion=models.Fusion.DBSF),
@@ -146,8 +149,8 @@ def test_preflight_formula_rescore_and_vector_validation(client):
 
     bad_vec_req = models.QueryRequest(
         prefetch=[
-            models.Prefetch(query=[0.1] * 4, using="dense", limit=20),
-            models.Prefetch(query=[0.1] * 8, using="missing_vec", limit=20),
+            models.Prefetch(query=[0.1] * (DENSE_DIM // 2), using="dense", limit=20),
+            models.Prefetch(query=[0.1] * DENSE_DIM, using="missing_vec", limit=20),
         ],
         query=models.FusionQuery(fusion=models.Fusion.DBSF),
         limit=10,
@@ -156,7 +159,7 @@ def test_preflight_formula_rescore_and_vector_validation(client):
     assert {"dense_dim_mismatch", "unknown_vector_name"} <= codes(res_bad)
 
     under_2x_req = models.QueryRequest(
-        prefetch=[models.Prefetch(query=[0.1] * 8, using="dense", limit=15)],
+        prefetch=[models.Prefetch(query=[0.1] * DENSE_DIM, using="dense", limit=15)],
         query=models.FusionQuery(fusion=models.Fusion.DBSF),
         limit=10,
     )
@@ -165,7 +168,7 @@ def test_preflight_formula_rescore_and_vector_validation(client):
     )
 
     min_should_req = models.QueryRequest(
-        query=[0.1] * 8,
+        query=[0.1] * DENSE_DIM,
         using="dense",
         filter=models.Filter(
             min_should=models.MinShould(
@@ -179,7 +182,7 @@ def test_preflight_formula_rescore_and_vector_validation(client):
         status=models.CollectionStatus.GREEN,
         config=SimpleNamespace(
             params=SimpleNamespace(
-                vectors={"dense": models.VectorParams(size=8, distance=models.Distance.COSINE)},
+                vectors={"dense": models.VectorParams(size=DENSE_DIM, distance=models.Distance.COSINE)},
                 sparse_vectors={"bm25": models.SparseVectorParams(modifier=models.Modifier.IDF)},
             )
         ),
@@ -268,7 +271,7 @@ def test_cli_end_to_end_check_and_sweep(tmp_path, monkeypatch):
             "--output", str(sweep_out),
         ])
         sweep_data = json.loads(sweep_out.read_text())
-        assert sweep_data["sweep"]["query_count"] == 3
+        assert sweep_data["sweep"]["query_count"] == 50
         assert len(sweep_data["sweep"]["runs"]) >= 3
         assert "mean_oracle_ceiling" in sweep_data["sweep"]["runs"][0]
         assert "p50_ms" in sweep_data["sweep"]["runs"][0]
@@ -327,13 +330,24 @@ def test_cli_memory_offline_demo_mode(tmp_path):
     cli_main([
         "sweep",
         "--memory",
-        "--collection", "agent_demo",
+        "--collection", "agent_scifact",
         "--queries", str(artifacts / "dev.json"),
-        "--depths", "5", "10",
+        "--depths", "10", "20",
         "--limit", "5",
         "--output", str(sweep_out),
     ])
-    assert json.loads(sweep_out.read_text())["sweep"]["query_count"] == 3
+    assert json.loads(sweep_out.read_text())["sweep"]["query_count"] == 50
+
+    # Unified single lab end-to-end steps run cleanly on real datasets
+    step_seed(QdrantClient(":memory:"), remote=False)
+    mem = QdrantClient(":memory:")
+    try:
+        step_seed(mem, remote=False)
+        step_preflight(mem)
+        step_query(mem)
+        step_eval(mem)
+    finally:
+        mem.close()
 
     # Omitting --output prints JSON to stdout and exits 0 cleanly
     cli_main(["check", "--memory", "--collection", "agent_demo"])

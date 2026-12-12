@@ -1,5 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="Before Your Coding Agent Tunes Retrieval, Run a Preflight">
   <defs>
+    <clipPath id="cardClip">
+      <rect width="1200" height="280" rx="16"/>
+    </clipPath>
     <linearGradient id="qbg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0B0F19"/>
       <stop offset="0.6" stop-color="#111729"/>
@@ -16,47 +19,47 @@
     </radialGradient>
   </defs>
 
-  <rect width="1200" height="280" rx="16" fill="url(#qbg)"/>
-  <rect width="1200" height="280" rx="16" fill="url(#glow)"/>
-  <rect x="0" y="0" width="1200" height="6" rx="3" fill="url(#topRule)"/>
+  <g clip-path="url(#cardClip)">
+    <rect width="1200" height="280" fill="url(#qbg)"/>
+    <rect width="1200" height="280" fill="url(#glow)"/>
+    <rect x="0" y="0" width="1200" height="6" fill="url(#topRule)"/>
 
-  <!-- Subtle architectural grid lines -->
-  <g stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1">
-    <line x1="820" y1="0" x2="820" y2="280"/>
-    <line x1="940" y1="0" x2="940" y2="280"/>
-    <line x1="1060" y1="0" x2="1060" y2="280"/>
-    <line x1="800" y1="80" x2="1200" y2="80"/>
-    <line x1="800" y1="200" x2="1200" y2="200"/>
-  </g>
+    <!-- Subtle architectural grid lines -->
+    <g stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1">
+      <line x1="820" y1="0" x2="820" y2="280"/>
+      <line x1="940" y1="0" x2="940" y2="280"/>
+      <line x1="1060" y1="0" x2="1060" y2="280"/>
+      <line x1="800" y1="80" x2="1200" y2="80"/>
+      <line x1="800" y1="200" x2="1200" y2="200"/>
+    </g>
 
-  <!-- Qdrant-inspired isometric vector cube emblem -->
-  <g transform="translate(1035, 140)">
-    <!-- Outer hexagon frame -->
-    <polygon points="0,-78 68,-39 68,39 0,78 -68,39 -68,-39" fill="none" stroke="#DC244C" stroke-width="10" stroke-linejoin="round"/>
-    <!-- Inner cube faces -->
-    <polygon points="0,-36 31,-18 0,0 -31,-18" fill="#FF3B63"/>
-    <polygon points="-31,-18 0,0 0,36 -31,18" fill="#DC244C"/>
-    <polygon points="31,-18 0,0 0,36 31,18" fill="#9E1634"/>
-  </g>
+    <!-- Qdrant-inspired isometric vector cube emblem -->
+    <g transform="translate(1035, 140)">
+      <polygon points="0,-78 68,-39 68,39 0,78 -68,39 -68,-39" fill="none" stroke="#DC244C" stroke-width="10" stroke-linejoin="round"/>
+      <polygon points="0,-36 31,-18 0,0 -31,-18" fill="#FF3B63"/>
+      <polygon points="-31,-18 0,0 0,36 -31,18" fill="#DC244C"/>
+      <polygon points="31,-18 0,0 0,36 31,18" fill="#9E1634"/>
+    </g>
 
-  <!-- Typography -->
-  <text x="68" y="58" font-size="13.5" font-weight="700" fill="#DC244C" letter-spacing="2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">QDRANT STAR WORKSHOP  ·  AGENTIC CLOUDVERSE KOLKATA</text>
-  <text x="68" y="106" font-size="34" font-weight="800" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Before Your Coding Agent Tunes Retrieval,</text>
-  <text x="68" y="148" font-size="34" font-weight="800" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Run a Preflight</text>
-  <text x="68" y="182" font-size="18.5" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Agent Skills (Anthropic · Codex · Uber · qdrant/skills) + 1-Second Sanity Gate</text>
+    <!-- Typography -->
+    <text x="68" y="58" font-size="13.5" font-weight="700" fill="#DC244C" letter-spacing="2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">AGENTIC CLOUDVERSE KOLKATA  ·  45-MIN WORKSHOP</text>
+    <text x="68" y="106" font-size="34" font-weight="800" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Before Your Coding Agent Tunes Retrieval,</text>
+    <text x="68" y="148" font-size="34" font-weight="800" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Run a Preflight</text>
+    <text x="68" y="182" font-size="18.5" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">Agent Skills (Anthropic · Codex · Uber · qdrant/skills) + 1-Second Preflight Gate</text>
 
-  <!-- Clean capability pills -->
-  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600">
-    <rect x="68" y="204" rx="14" width="132" height="28" fill="#DC244C"/>
-    <text x="134" y="223" text-anchor="middle" fill="#FFFFFF">Qdrant v1.20+</text>
+    <!-- Clean capability pills -->
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600">
+      <rect x="68" y="204" rx="14" width="132" height="28" fill="#DC244C"/>
+      <text x="134" y="223" text-anchor="middle" fill="#FFFFFF">Qdrant v1.20+</text>
 
-    <rect x="212" y="204" rx="14" width="144" height="28" fill="#6047FF"/>
-    <text x="284" y="223" text-anchor="middle" fill="#FFFFFF">Query API + QPP</text>
+      <rect x="212" y="204" rx="14" width="144" height="28" fill="#6047FF"/>
+      <text x="284" y="223" text-anchor="middle" fill="#FFFFFF">Query API + QPP</text>
 
-    <rect x="368" y="204" rx="14" width="150" height="28" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.18"/>
-    <text x="443" y="223" text-anchor="middle" fill="#E2E8F0">Read-Only Preflight</text>
+      <rect x="368" y="204" rx="14" width="150" height="28" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.18"/>
+      <text x="443" y="223" text-anchor="middle" fill="#E2E8F0">1-Sec Preflight Gate</text>
 
-    <rect x="530" y="204" rx="14" width="148" height="28" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.18"/>
-    <text x="604" y="223" text-anchor="middle" fill="#E2E8F0">Zero Downloads</text>
+      <rect x="530" y="204" rx="14" width="186" height="28" fill="#FFFFFF" fill-opacity="0.10" stroke="#FFFFFF" stroke-opacity="0.18"/>
+      <text x="623" y="223" text-anchor="middle" fill="#E2E8F0">Real Docs + BEIR SciFact</text>
+    </g>
   </g>
 </svg>
