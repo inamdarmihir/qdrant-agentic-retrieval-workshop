@@ -12,7 +12,7 @@ pytest -q                           # expected: 9 passed
 python labs/demo_walkthrough.py     # optional: runs the full Lab 0 -> 3 demo in one pass
 ```
 
-## Lab 1 — Ground Your Agent First (Knowledge Preflight)
+## Lab 1 — Show Your Agent the Rules First (Skills)
 
 ```bash
 # Install Qdrant's progressive live Advisor skill across Claude / Codex / Cursor:
@@ -26,7 +26,7 @@ curl "https://skills.qdrant.tech/search?query=hybrid+idf"
 curl -s https://qdrant.tech/llms.txt | head -n 25
 ```
 
-## Lab 2 — Run a 1-Second Preflight Gate Before Tuning (`exit 2` vs. `exit 0`)
+## Lab 2 — 1-Second Preflight Gate (`exit 2` Red vs. `exit 0` Green)
 
 ```bash
 # Broken setup (missing Modifier.IDF + nested fusion) -> exit 2 (stop before tuning!)
@@ -43,7 +43,7 @@ python -m qdrant_workshop.cli check --memory \
 
 *(Pass `--output results/check.json` anytime to save a JSON report alongside stdout.)*
 
-## Lab 3 — Tune Cleanly Once Preflight Passes (`lab1_query_api.py`)
+## Lab 3 — Clean Search Query Once Preflight Passes (`lab1_query_api.py`)
 
 ```bash
 # Skill-grounded Query API pipeline (id=2 Modifier.IDF ranks #1)
@@ -56,7 +56,7 @@ python labs/lab1_query_api.py --memory
   [`.agents/skills/my-qdrant-search-check/SKILL.md`](../.agents/skills/my-qdrant-search-check/SKILL.md) (`scripts/verify_search.py`, `references/CHECK_RULES.md`, `agents/openai.yaml`)
 - Claude Code skills:
   [`.claude/skills/my-qdrant-search-check/SKILL.md`](../.claude/skills/my-qdrant-search-check/SKILL.md) and forked audit [`.claude/skills/qdrant-preflight-audit/SKILL.md`](../.claude/skills/qdrant-preflight-audit/SKILL.md)
-- Run the deterministic skill script directly:
+- Run the 1-second skill verification script directly:
   ```bash
   python .agents/skills/my-qdrant-search-check/scripts/verify_search.py
   ```

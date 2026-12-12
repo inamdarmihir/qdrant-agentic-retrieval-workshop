@@ -11,14 +11,14 @@ allowed-tools: Read Grep Bash(pytest:*) Bash(python:*) Bash(python3:*)
 - **Keep rare keywords sharp:** Configure `models.SparseVectorParams(modifier=models.Modifier.IDF)` on sparse BM25 vectors so common words never drown out exact domain terms.
 - **What NOT to do:** Never nest `FusionQuery` inside `Prefetch` unintentionally (runs shard-locally), and never drop `tenant_id` filters on retry.
 
-## 2. Step-by-Step + Code Mode Script
-1. Edit the retriever or collection schema (for example `labs/lab1_query_api.py`).
-2. Run the deterministic verification script (executes `pytest -q` + `qdrant-preflight` cleanly):
+## 2. Step-by-Step + 1-Second Script
+1. Edit the search code or collection schema (for example `labs/lab1_query_api.py`).
+2. Run the 1-second check script (runs `pytest -q` + `qdrant-preflight` cleanly):
    ```bash
    python .claude/skills/my-qdrant-search-check/scripts/verify_search.py
    # (or `python scripts/verify_search.py` when inside this skill directory)
    ```
-3. On failure, consult `references/CHECK_RULES.md` for detailed guidance.
+3. On failure, check the Error Recovery table below or `references/CHECK_RULES.md`.
 
 ## 3. Error Recovery (Never "Try Again")
 | Finding Code | Concrete Fix |

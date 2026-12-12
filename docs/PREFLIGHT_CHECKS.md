@@ -26,7 +26,7 @@
 | `labels_unverified` | `warning` | `--labeled-query-count` / `--queries` omitted | Cannot verify minimum evaluation sample size | Pass `--labeled-query-count` or `--queries` |
 | `few_labels` | `warning` | `labeled_query_count < 50` | Small query sets produce noisy tuning decisions | Collect ≥50 dev + separate held-out queries and report bootstrap CIs |
 
-## Exit Codes
+## Exit Codes (Traffic Light)
 
-- `0`: No `error` findings (or no `error`/`warning` findings when `--strict` is set).
-- `2`: At least one `error` finding (or `warning` under `--strict`), allowing CI pipelines and coding agents to fail fast.
+- **`0` (Green Light — Go):** Zero `error` findings (and zero `warning` findings when `--strict` is set). Safe to tune search!
+- **`2` (Red Light — Stop):** At least one `error` finding (or `warning` under `--strict`), stopping the agent before tuning on broken defaults.
